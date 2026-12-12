@@ -93,6 +93,13 @@ public final class RaidStateData extends SavedData {
         setDirty();
     }
     public void track(UUID id,Raider raider){raiders.put(id.toString(),raider);setDirty();}
+    /** Preserve one raid slot across vanilla entity conversions, with no extra spawn or kill. */
+    public boolean transfer(UUID previous,UUID converted){
+        Raider record=raider(previous);if(record==null)return false;
+        if(previous.equals(converted))return true;
+        if(isRaider(converted)||pendingCleanup(converted))throw new IllegalStateException("Raid conversion UUID collision");
+        raiders.remove(previous.toString());raiders.put(converted.toString(),record);setDirty();return true;
+    }
     public void remove(UUID id){if(raiders.remove(id.toString())!=null)setDirty();}
     /** Atomically removes Overworld ledger entries BEFORE entity removal/any later death callback. */
     public Map<String,Integer> settleMorning(){return settleMorning(true);}

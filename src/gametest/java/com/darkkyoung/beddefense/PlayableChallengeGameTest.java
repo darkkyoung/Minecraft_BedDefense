@@ -78,7 +78,7 @@ public class PlayableChallengeGameTest {
                     "completed start clears hotbar, armor, offhand, inventory and cursor");
             // Preserve this test scenario's invulnerability fixture after mode transitions.
             p.getAbilities().invulnerable=true;
-            h.assertTrue(ChallengeData.get(world).raidProfile()==ChallengeData.PROFILE_EASY,
+            h.assertTrue(ChallengeData.get(world).raidProfile()==ChallengeData.PROFILE_EASY_264,
                     "Easy acceptance scenario preserves the original five-zombie first night");
             h.assertTrue(ChallengeOptionsData.get(world).raidStride()==2,"reopened settings retained multiplier");
             h.assertTrue(ChallengeMenu.overworldClock(server)<100,"reset selected: day one morning");

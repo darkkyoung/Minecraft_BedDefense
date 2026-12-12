@@ -1,6 +1,6 @@
 # Bed Defense
 
-Minecraft Java **26.4 / Fabric / Java 25** — 개발판 `0.2.0-alpha.14+26.4`. [26.3 소스와 안내](https://github.com/darkkyoung/Minecraft_BedDefense/tree/main).
+Minecraft Java **26.4 / Fabric / Java 25** — 개발판 `0.2.0-alpha.15+26.4`. [26.3 소스와 안내](https://github.com/darkkyoung/Minecraft_BedDefense/tree/main).
 
 100일 안에 스폰 침대를 지키고 엔더 드래곤을 처치하는 생존 챌린지입니다.
 
@@ -34,3 +34,6 @@ Minecraft Java **26.4 / Fabric / Java 25** — 개발판 `0.2.0-alpha.14+26.4`. 
 - 관리자 테스트 명령은 `/beddefense debug` 아래에만 있습니다. 별도 `/bdhud` 별칭은 없습니다.
 
 [게임 규칙과 저장·통합 내역](docs/GAME_DESIGN.md) · [R1 PC 테스트 절차](docs/R1_ACCEPTANCE.md) · [보통 v1 테스트 절차](docs/NORMAL_MODE_ACCEPTANCE.md) · [복구 비콘 테스트 절차](docs/RECOVERY_BEACON_ACCEPTANCE.md) · [어려움 레이드 테스트 절차](docs/HARD_MODE_ACCEPTANCE.md) · [테스트 구성](docs/TESTING.md)
+
+### Alpha.15 — Deep Freeze raid diversity (candidate)
+신규 26.4 챌린지에 난이도별 신규 레이드 편성을 적용합니다. 쉬움도 후반에 다양한 종류를 사용하며 기존 총 편성 수, 보통/어려움 추첨 범위, 공성 속도와 10일마다 대장 1마리를 유지합니다. Frostbite, 보그드, Parched, 브리즈 및 아기 Frostbite를 단계적으로 추가합니다. 기존 진행 중인 편성 프로필 0~4는 유지합니다. 탑승 부대, 바이옴별 편성과 Cold Sulfur Cube는 이번 범위가 아닙니다. 자세한 기준은 [Deep Freeze 편성](docs/DEEP_FREEZE_RAIDS.md)을 참조하세요.

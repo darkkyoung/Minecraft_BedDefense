@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-alpha.15+26.4 — Deep Freeze raid diversity candidate
+- New saved raid profiles 5/6/7 add Frostbite, Bogged, Parched, Breeze and staged baby Frostbite slots, including varied Easy raids. Keep previous totals, captain slots and siege profiles.
+- New Hard profile guarantees Speed III on eligible regular ground raiders from roster day 51, including new compatible variants. No extra speed on designated baby slots.
+- Carry raid ledger ownership/count across Fabric mob-conversion events. Existing underwater guards remain; no world conversion or migration.
+- Existing runs retain their saved roster profile. Mounted units, biome composition, live combat balance and physical acceptance remain separate.
+
+
 ## Launcher labels — 2026-10-23 (no gameplay/version change)
 - WPF installation-mode choices now read **기존 Fabric에 설치** and **처음 사용자 권장**. The latter remains the independent Fabric + API + Bed Defense profile installation flow.
 - Mode indices, initial default selection, persisted user preferences, gameDir resolution, profiles, saves/mods and rollback are unchanged.

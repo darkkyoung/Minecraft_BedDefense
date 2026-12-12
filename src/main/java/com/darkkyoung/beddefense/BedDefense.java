@@ -45,6 +45,7 @@ public final class BedDefense implements ModInitializer {
                 if(entity instanceof ServerPlayer player)ChallengeLifecycle.death(player);
                 if(entity instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)ChallengeLifecycle.dragonKilled(level.getServer());}
         });
+        ServerLivingEntityEvents.MOB_CONVERSION.register((previous,converted,context)->RaidManager.onConversion(previous,converted));
         ServerEntityEvents.ENTITY_LOAD.register(RaidManager::onLoad);
         ServerEntityEvents.ENTITY_LOAD.register(SpawnBedGlow::onLoad);
         ServerEntityEvents.ENTITY_UNLOAD.register((entity,level)->{

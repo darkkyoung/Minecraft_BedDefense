@@ -43,7 +43,9 @@ public final class RaidManager {
     public static boolean normalV2Mode(MinecraftServer server){
         return ChallengeData.get(server.overworld()).normalV2Profile();
     }
-    public static int raidProfile(MinecraftServer server){return ChallengeData.get(server.overworld()).raidProfile();}
+    public static int raidProfile(MinecraftServer server){
+        return DeepFreezeRaidBalance.siegeProfile(ChallengeData.get(server.overworld()).raidProfile());
+    }
     /** START_SERVER_TICK settles before entity ticks/deaths can change the dawn snapshot. */
     public static void tick(MinecraftServer server){
         ChallengeData challenge=ChallengeData.get(server.overworld());
@@ -107,8 +109,10 @@ public final class RaidManager {
                 // Pending.next + Pending.count is constant throughout each owner/wave.
                 // It survives world reload and keeps captain/baby slots correct for a random total.
                 int selectedTotal=current.next()+current.count();
-                String type=normal
-                        ?NormalRaidBalance.mobForDay(batch.roster(),current.next(),selectedTotal)
+                int profile=ChallengeData.get(server.overworld()).raidProfile();
+                String type=DeepFreezeRaidBalance.active(profile)
+                        ?DeepFreezeRaidBalance.roster(profile,batch.roster(),selectedTotal).get(current.next())
+                        :normal ?NormalRaidBalance.mobForDay(batch.roster(),current.next(),selectedTotal)
                         :mobForDay(batch.roster(),current.next(),selectedTotal,hard);
                 UUID id=spawn(server,owner,type,batch.roster(),current.next(),hard,selectedTotal,normal);
                 if(id==null)break;
@@ -116,6 +120,15 @@ public final class RaidManager {
                 current=new RaidStateData.Pending(batch.dimension(),batch.owner(),batch.roster(),batch.wave(),current.next()+1,current.count()-1);
             }
         }
+    }
+    /** Fabric conversion callback runs before old entity discard and new entity spawn. */
+    public static void onConversion(Mob previous,Mob converted){
+        if(!(previous.level() instanceof ServerLevel level))return;
+        RaidStateData state=RaidStateData.get(level.getServer().overworld());
+        if(!state.transfer(previous.getUUID(),converted.getUUID()))return;
+        LAST_BED_HIT.remove(previous.getUUID());BED_TARGETS.remove(previous.getUUID());SiegeController.clear(previous.getUUID());
+        converted.setPersistenceRequired();applyAwareness(converted);attachGoal(converted);
+        if(state.glowStarted())converted.setGlowingTag(true);
     }
     public static void onLoad(Entity entity,ServerLevel level){
         RaidStateData state=RaidStateData.get(level.getServer().overworld());
@@ -258,12 +271,15 @@ public final class RaidManager {
         }
         BlockPos pos=findSpawn(level,near);
         if(pos==null)return null;
-        String vanillaType=HardRaidBalance.BABY_ZOMBIE.equals(type)?"minecraft:zombie":type;
+        String vanillaType=HardRaidBalance.BABY_ZOMBIE.equals(type)?"minecraft:zombie":
+                DeepFreezeRaidBalance.BABY_FROSTBITE.equals(type)?"minecraft:frostbite":type;
         var entityType=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(net.minecraft.resources.Identifier.parse(vanillaType));
         if(entityType==null)return null;
         Entity spawned=entityType.spawn(level,pos,net.minecraft.world.entity.EntitySpawnReason.EVENT);
         if(!(spawned instanceof Mob raidMob)){if(spawned!=null)spawned.discard();return null;}
-        configureRaider(raidMob,day,index,type,hard,selectedTotal,normal);attachGoal(raidMob);
+        configureRaider(raidMob,day,index,type,hard,selectedTotal,normal);
+        if(ChallengeData.get(server.overworld()).deepFreezeProfile())DeepFreezeRaidBalance.configure(raidMob,day,index,type,hard,normal);
+        attachGoal(raidMob);
         return spawned.getUUID();
     }
     public static int speedAmplifier(String type,int day,int index){

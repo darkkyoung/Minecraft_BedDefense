@@ -103,8 +103,8 @@ public final class ChallengeMenu {
             return false;
         }
         String difficulty = ChallengeOptionsData.get(server.overworld()).difficulty();
-        int profile = HardRaidBalance.enabled(difficulty) ? ChallengeData.PROFILE_HARD_V2
-                : "쉬움".equals(difficulty) ? ChallengeData.PROFILE_EASY : ChallengeData.PROFILE_NORMAL_V2;
+        int profile = HardRaidBalance.enabled(difficulty) ? ChallengeData.PROFILE_HARD_264
+                : "쉬움".equals(difficulty) ? ChallengeData.PROFILE_EASY_264 : ChallengeData.PROFILE_NORMAL_264;
         if (!data.start(server.overworld().getGameTime(), overworldClock(server), profile)) {
             player.sendSystemMessage(Component.literal("§e이미 진행 중인 챌린지입니다."));
             return false;
