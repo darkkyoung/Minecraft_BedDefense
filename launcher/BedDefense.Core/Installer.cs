@@ -16,7 +16,7 @@ public sealed class Installer(Downloads downloads, Action assertIdle)
     }
     public async Task Install(Installation installation, ReleaseManifest manifest, IProgress<InstallProgress>? progress = null, CancellationToken ct = default)
     {
-        manifest.Validate(); installation.ValidateExistingMinecraft(); assertIdle();
+        manifest.Validate(minecraft: installation.MinecraftVersion); installation.ValidateExistingMinecraft(); assertIdle();
         if (installation.IsExisting && File.Exists(SafePaths.Under(installation.Instance, ".beddefense/transaction.json")))
             throw new IOException("이 게임 폴더에 이전 독립 설치의 미완료 기록이 있습니다. 독립 환경 모드에서 먼저 복구해 주세요.");
         using var operation = new InstallLock(installation);
@@ -80,7 +80,7 @@ public sealed class Installer(Downloads downloads, Action assertIdle)
             progress?.Report(new("검증 완료 · 파일 적용 중 (종료하지 마세요)", 90));
             compatibility?.AssertUnchanged(installation);
             transaction.Apply(manifest, changes, () => { assertIdle(); compatibility?.AssertUnchanged(installation); });
-            progress?.Report(new("설치 완료 · 공식 런처에서 ‘" + (installation.ExistingProfile?.Name ?? "Bed Defense 26.3") + "’을 선택해 주세요.", 100));
+            progress?.Report(new("설치 완료 · 공식 런처에서 ‘" + installation.ProfileName + "’을 선택해 주세요.", 100));
         }
         finally
         {

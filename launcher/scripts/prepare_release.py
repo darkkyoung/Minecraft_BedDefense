@@ -24,13 +24,12 @@ def fetch(url):
         raise ValueError('Oversized dependency')
     return data
 
-def mod_metadata(data_path, expected_id, expected_version):
+def mod_metadata(data_path, expected_id, expected_version, expected_minecraft_constraint):
     with zipfile.ZipFile(data_path) as z:
         info = json.loads(z.read('fabric.mod.json'))
     assert info['id'] == expected_id, info
     assert info['version'] == expected_version, info
-    constraint = json.dumps(info['depends']['minecraft'])
-    assert '26.3' in constraint and '26.2' not in constraint, constraint
+    assert info['depends']['minecraft'] == expected_minecraft_constraint, info['depends']['minecraft']
 
 
 def main():
@@ -40,7 +39,7 @@ def main():
     args = parser.parse_args()
     props = dict(line.strip().split('=', 1) for line in Path('gradle.properties').read_text().splitlines() if '=' in line and not line.startswith('#'))
     mc, loader, api = (props[k] for k in ('minecraft_version', 'loader_version', 'fabric_api_version'))
-    assert (mc, loader, api) == ('26.3', '0.19.5', '0.163.0+26.3'), 'Update launcher compatibility policy before changing dependencies'
+    assert (mc, loader, api) == ('26.4', '0.20.1', '0.169.3+26.4'), 'Update launcher compatibility policy before changing dependencies'
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     assert re.fullmatch('[0-9a-f]{40}', sha)
     tag = f'dev-mc{mc}-{args.build}-{sha[:12]}'
@@ -63,7 +62,7 @@ def main():
     assert len(jars) == 1, jars
     jar = out / jars[0].name
     shutil.copyfile(jars[0], jar)
-    mod_metadata(jar, 'beddefense', props['version'])
+    mod_metadata(jar, 'beddefense', props['version'], mc)
     payload('beddefense', jar, base + jar.name)
 
     api_url = f'https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/{api}/fabric-api-{api}.jar'
@@ -72,7 +71,7 @@ def main():
     # Verify the upstream Maven digest in addition to recording SHA-256 for the client.
     upstream_sha1 = fetch(api_url + '.sha1').decode().strip().split()[0]
     assert hashlib.sha1(api_file.read_bytes()).hexdigest() == upstream_sha1
-    mod_metadata(api_file, 'fabric-api', api)
+    mod_metadata(api_file, 'fabric-api', api, '~26.4-')
     payload('fabricApi', api_file, api_url)
 
     profile = json.loads(fetch(f'https://meta.fabricmc.net/v2/versions/loader/{mc}/{loader}/profile/json'))

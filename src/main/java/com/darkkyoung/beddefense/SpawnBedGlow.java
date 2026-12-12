@@ -6,6 +6,8 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.UUID;
 
+import com.darkkyoung.beddefense.mixin.BlockDisplayOutlineInvoker;
+import com.darkkyoung.beddefense.mixin.DisplayOutlineInvoker;
 import com.mojang.math.Transformation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -61,7 +63,7 @@ public final class SpawnBedGlow {
             var first=old.getFirst();
             if(first.isCurrentlyGlowing()) return;
             first.setGlowingTag(true);
-            first.setGlowColorOverride(GLOW_COLOR);
+            ((DisplayOutlineInvoker) first).beddefense$setGlowColorOverride(GLOW_COLOR);
             return;
         }
         Display.BlockDisplay display=new Display.BlockDisplay(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(
@@ -70,20 +72,21 @@ public final class SpawnBedGlow {
         display.addTag(positionTag(foot));
         display.addTag(halfTag);
         display.setPos(part.getX(),part.getY(),part.getZ());
-        display.setBlockState(state);
+        ((BlockDisplayOutlineInvoker) display).beddefense$setBlockState(state);
+        var outline = (DisplayOutlineInvoker) display;
         // Keep the overlay only barely larger than the bed, to avoid Z-fighting
         // while allowing Minecraft's green entity outline to show through walls.
-        display.setTransformation(new Transformation(
+        outline.beddefense$setTransformation(new Transformation(
                 new Vector3f(-0.008f,-0.004f,-0.008f),
                 new Quaternionf(),new Vector3f(1.016f,1.016f,1.016f),
                 new Quaternionf()));
-        display.setWidth(1.1f);
-        display.setHeight(0.9f);
-        display.setShadowStrength(0);
+        outline.beddefense$setWidth(1.1f);
+        outline.beddefense$setHeight(0.9f);
+        outline.beddefense$setShadowStrength(0);
         display.setSilent(true);
         display.setNoGravity(true);
         display.setGlowingTag(true);
-        display.setGlowColorOverride(GLOW_COLOR);
+        outline.beddefense$setGlowColorOverride(GLOW_COLOR);
         world.addFreshEntity(display);
     }
 

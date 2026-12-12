@@ -2,7 +2,7 @@ name: Bed Defense Launcher and Dev Release
 
 on:
   push:
-    branches: [main, 'launcher/**']
+    branches: ['mc/26.4']
   pull_request:
   workflow_dispatch:
 
@@ -14,6 +14,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gameplay:
+    uses: ./.github/workflows/build.yml
+
   mod-package:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -27,7 +30,7 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.7.1'
+          gradle-version: '9.8.0'
       - run: gradle build --no-daemon --stacktrace
       - name: Validate official dependencies and prepare immutable manifest
         run: python3 launcher/scripts/prepare_release.py
@@ -97,8 +100,8 @@ jobs:
           if-no-files-found: warn
 
   publish-dev:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [mod-package, windows]
+    if: github.ref == 'refs/heads/mc/26.4' && github.event_name != 'pull_request'
+    needs: [gameplay, mod-package, windows]
     runs-on: windows-latest
     timeout-minutes: 15
     permissions:
@@ -127,7 +130,7 @@ jobs:
           # Draft first: incomplete uploads can never be selected by clients.
           gh release view $tag --repo $env:REPO *> $null
           if ($LASTEXITCODE -eq 0) { throw "Release already exists; never overwrite immutable assets: $tag" }
-          gh release create $tag --repo $env:REPO --target $env:COMMIT --draft --prerelease --title "Bed Defense 26.3 dev $env:GITHUB_RUN_NUMBER" --notes-file release/release-notes.md
+          gh release create $tag --repo $env:REPO --target $env:COMMIT --draft --prerelease --title "Bed Defense 26.4 dev $env:GITHUB_RUN_NUMBER" --notes-file release/release-notes.md
           if ($LASTEXITCODE -ne 0) { throw 'Draft creation failed' }
           $assets = @(Get-ChildItem release -File | Where-Object { $_.Extension -in '.jar', '.json' -or $_.Name -eq 'SHA256SUMS.txt' } | ForEach-Object FullName)
           $assets += @((Resolve-Path publish/BedDefense-Setup.exe).Path, (Resolve-Path publish/BedDefense-Setup.exe.sha256).Path)
@@ -140,7 +143,7 @@ jobs:
         env:
           BEDDEFENSE_CI_GITHUB_TOKEN: ${{ github.token }}
         run: |
-          dotnet run --project launcher/BedDefense.Tests -c Release -- --live-release
+          dotnet run --project launcher/BedDefense.Tests -c Release -- --live-release "$pwd/release/manifest.json"
           if ($LASTEXITCODE -ne 0) { throw 'Published release validation failed' }
           $tag = (Get-Content release/tag.txt -Raw).Trim()
           $url = "https://github.com/darkkyoung/Minecraft_BedDefense/releases/download/$tag/BedDefense-Setup.exe"

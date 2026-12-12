@@ -15,9 +15,13 @@ public final class BedDefenseClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         // Reuse vanilla beam renderer, but our block entity has no pyramid/effect ticker.
-        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(
-                com.darkkyoung.beddefense.RecoveryBeaconRegistry.ENTITY_TYPE,
-                context -> new net.minecraft.client.renderer.blockentity.BeaconRenderer<>());
+        net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<
+                com.darkkyoung.beddefense.RecoveryBeaconBlockEntity,
+                net.minecraft.client.renderer.blockentity.state.BeaconRenderState> recoveryRenderer =
+                context -> new net.minecraft.client.renderer.blockentity.BeaconRenderer<>();
+        net.minecraft.core.Registry.register(
+                net.minecraft.client.core.registries.BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+                com.darkkyoung.beddefense.RecoveryBeaconRegistry.ENTITY_ID, recoveryRenderer);
         ClientPlayNetworking.registerGlobalReceiver(ClockSyncPayload.TYPE,
                 (payload, context) -> context.client().execute(
                         () -> BedDefenseHud.acceptServerTime(

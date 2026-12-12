@@ -1,19 +1,19 @@
-name: Bed Defense 26.3 Build
+name: Bed Defense 26.4 Build
 
 on:
   push:
     branches:
       - main
-      - 'mc/**'
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Java 25 / Gradle 9.7.1 / Minecraft 26.3
+    name: Java 25 / Gradle 9.8.0 / Minecraft 26.4
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -23,17 +23,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-      - name: Install Gradle 9.7.1
+      - name: Install Gradle 9.8.0
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.7.1'
+          gradle-version: '9.8.0'
       - name: Compile and test
         run: gradle build --no-daemon --stacktrace
       - name: Upload installable mod JAR
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: bed-defense-26.3-test-jar
+          name: bed-defense-26.4-test-jar
           path: |
             build/libs/beddefense-*.jar
             !build/libs/*-sources.jar
@@ -64,7 +64,7 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.7.1'
+          gradle-version: '9.8.0'
       - name: Prepare official client assets
         run: gradle downloadAssets --no-daemon
       - name: Install software graphics drivers

@@ -102,7 +102,7 @@ public partial class MainWindow
                 {
                     canInstall = false; SetBusy(false);
                     InstalledText.Text = "! 설치 보류";
-                    ErrorText.Text = "Fabric API 버전이 선택한 Minecraft 버전과 호환되지 않습니다. 호환되는 Fabric 26.3 프로필을 선택한 뒤 다시 조회해 주세요.\n기존 파일은 변경되지 않았습니다.";
+                    ErrorText.Text = "Fabric API 버전이 선택한 Minecraft 버전과 호환되지 않습니다. 호환되는 Fabric 프로필을 선택한 뒤 다시 조회해 주세요.\n기존 파일은 변경되지 않았습니다.";
                     StatusText.Text = "환경 확인 실패 · 오류 안내를 확인해 주세요.";
                     if (InstallButton.IsEnabled) throw new IOException("Incompatible environment install enabled");
                     checks.Add("PASS: incompatible profile blocks installation");

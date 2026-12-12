@@ -1,6 +1,6 @@
 # Bed Defense
 
-Minecraft Java **26.3 / Fabric / Java 25** — Phase R1 + Easy / Normal V1 / Hard raid playtest (alpha.12).
+Minecraft Java **26.4 / Fabric / Java 25** — 개발판 `0.2.0-alpha.14+26.4`. [26.3 소스와 안내](https://github.com/darkkyoung/Minecraft_BedDefense/tree/main).
 
 100일 안에 스폰 침대를 지키고 엔더 드래곤을 처치하는 생존 챌린지입니다.
 
@@ -18,28 +18,18 @@ Minecraft Java **26.3 / Fabric / Java 25** — Phase R1 + Easy / Normal V1 / Har
 
 ## Bed Defense Launcher (Windows)
 
-**Windows 11 x64 자동 설치/업데이트 도구**는 [Releases](https://github.com/darkkyoung/Minecraft_BedDefense/releases)의 최신 `dev-mc26.3-…` 배포에서 **BedDefense-Setup.exe** 하나를 받으시면 됩니다. .NET 별도 설치와 매번 Actions ZIP 다운로드가 필요 없습니다.
+[GitHub Releases](https://github.com/darkkyoung/Minecraft_BedDefense/releases)에서 검증된 26.4 개발판의 `BedDefense-Setup.exe`를 받습니다. 기존 26.3 전용 런처는 이 EXE를 한 번 새로 받아야 합니다.
 
-1. 기존 **Fabric 26.3 프로필**을 공식 Minecraft Launcher에서 한 번 실행하고, 게임과 런처를 모두 종료합니다.
-2. EXE를 열고 **기존 Fabric에 설치**(기본 선택) → 원하는 프로필을 선택합니다. 표시되는 **실제 게임 폴더**를 확인하고 **설치**를 누릅니다. `gameDir`가 없으면 Minecraft 기본 폴더를 사용합니다.
-3. **공식 런처 열기** → 방금 선택한 기존 프로필로 플레이합니다. 이름·ID·게임 경로·실행 버전은 변경하지 않으며 신규 프로필도 만들지 않습니다.
-4. 이후 같은 EXE에서 **업데이트 조회 → 업데이트 설치**를 누릅니다. 이미 수동 설치한 Bed Defense JAR이 하나 있으면 그 이름을 유지한 채 백업 후 교체합니다.
+- **기존 Fabric에 설치**는 기본 선택입니다. 공식 런처에서 사용하려는 26.3 또는 26.4 Fabric 프로필을 준비하고 해당 Minecraft 버전을 한 번 실행한 뒤 둘 다 종료합니다. Bed Defense Launcher에서 프로필과 실제 게임 폴더를 확인해 설치합니다. 이 모드는 Bed Defense JAR만 교체합니다. Loader/API, 다른 모드, 월드, 설정과 공식 프로필은 바꾸지 않습니다. 서로 다른 지원 버전이 같은 게임 폴더를 공유하면 별도 게임 폴더가 필요합니다.
+- **처음 사용자 권장**에서 Minecraft 버전을 직접 선택할 수 있습니다. 공식 런처에서 해당 바닐라 버전을 한 번 실행한 뒤 종료합니다. 26.4 독립 설치는 `instances/BedDefense_26.4` 및 별도 공식 프로필을 사용합니다. 이전 26.3 독립 환경과 데이터는 그대로 남습니다.
+- 업데이트 조회는 선택한 Minecraft 버전의 Bed Defense 빌드만 표시합니다. Minecraft 자체나 월드를 자동 업그레이드하지 않습니다.
+- Windows 11 x64. 개발 EXE는 코드 서명되지 않았습니다. 26.4에서 기존 월드를 사용하려면 원본을 보존하고 복사본으로 먼저 확인하세요.
 
-기존 환경에서는 **Bed Defense JAR만 다운로드·교체**합니다. 호환되는 Fabric Loader/API는 재사용하며, 누락·버전 불일치·중복·선언된 충돌은 구체적인 원인을 표시하고 설치를 중단합니다. Loader/API를 자동 변경하거나 다른 모드를 삭제하지 않습니다. 같은 `gameDir`를 공유하는 다른 프로필에도 해당 모드가 적용되므로 표시 경로를 확인하십시오. 26.2용 AllBlocks 등 호환되지 않는 모드가 같은 폴더에 있으면 설치하지 않습니다.
-
-**처음 사용자 권장**은 Fabric 프로필이 없는 사용자를 위한 독립 설치 옵션입니다. 이때만 `<Minecraft 폴더>\instances\BedDefense_26.3`과 별도 프로필, Loader 0.19.5 / API 0.163.0+26.3을 구성합니다. **이전 독립 설치에서 기존 Fabric으로 전환** 버튼으로 대상을 바꿀 수 있습니다. 이전 환경·프로필·월드는 삭제하거나 이동하지 않습니다. 월드 이동은 자동으로 수행하지 않습니다.
-
-지원 게임은 **26.3/dev**입니다. 기존 환경의 Loader는 Bed Defense의 `>=0.19.5` 조건과 각 모드의 선언을 검사하며, API는 설치된 버전의 Minecraft·Loader·모드 의존성을 검사합니다. Java 25는 공식 런처가 관리합니다. 메타데이터 검사는 실제 게임 구동 검증을 대체하지 않습니다.
-
-이전 **L3는 런처 화면 업데이트**이며, alpha.8에서는 별도로 게임 내 어려움 레이드 밸런스를 변경합니다. 기존 런처의 **런처 업데이트**를 누르거나 최신 Release의 새 EXE를 받으십시오. 다크/라이트 테마, 침대 방어 배너, 큰 설치·실행 버튼과 붉은 침대 아이콘이 적용됩니다. 런처 설치·복구 엔진은 그대로이며, 게임 모드만 별도 변경되었습니다. 개발 EXE는 아직 코드 서명되지 않았습니다.
-
-[실제 Windows 화면과 L3 검증 안내](docs/LAUNCHER_L3.md)
-
-[상세 설치·오류 복구 안내](launcher/README.md) · [런처 구조와 배포 파이프라인](docs/LAUNCHER_PIPELINE.md) · [Windows 실기기 검증 절차](docs/LAUNCHER_ACCEPTANCE.md)
+[상세 설치·오류 복구 안내](launcher/README.md) · [버전 정책](docs/VERSIONING.md)
 
 ## 개발 및 검증
 
-- Java 25, Gradle 9.7.1: `gradle build` (컴파일, 단위 테스트, 격리된 Minecraft/Fabric 서버 GameTests).
+- Java 25, Gradle 9.8.0: `gradle build` (컴파일, 단위 테스트, 격리된 Minecraft/Fabric 서버 GameTests).
 - 테스트 전용 소스는 배포 JAR에 포함하지 않습니다. 기존 런처 Windows 안전성·WPF·배포 검증은 유지합니다.
 - 관리자 테스트 명령은 `/beddefense debug` 아래에만 있습니다. 별도 `/bdhud` 별칭은 없습니다.
 

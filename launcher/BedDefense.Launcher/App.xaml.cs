@@ -49,7 +49,7 @@ public partial class App : Application
             var fixtureIndex = Array.IndexOf(e.Args, "--manifest");
             ReleaseManifest manifest = fixtureIndex >= 0
                 ? ReleaseManifest.Parse(File.ReadAllText(e.Args[fixtureIndex + 1]))
-                : await new ReleaseClient(downloads).Latest();
+                : await new ReleaseClient(downloads).Latest(ReleaseManifest.LatestMinecraft);
             if (acceptance)
             {
                 var rootIndex = Array.IndexOf(e.Args, "--existing-root");

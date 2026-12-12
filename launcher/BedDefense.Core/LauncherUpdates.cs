@@ -14,7 +14,7 @@ public static class LauncherUpdates
 {
     private const string ExecutableName = "BedDefense-Setup.exe";
     private const long MaximumExecutableBytes = 300L * 1024 * 1024;
-    private static readonly Regex TagFormat = new(@"^dev-mc26\.3-[0-9]+-[0-9a-f]{12}$", RegexOptions.CultureInvariant);
+    private static readonly Regex TagFormat = new(@"^dev-mc26\.[34]-[0-9]+-[0-9a-f]{12}$", RegexOptions.CultureInvariant);
 
     private static string Root =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

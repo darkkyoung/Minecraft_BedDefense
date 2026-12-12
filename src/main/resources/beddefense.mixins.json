@@ -8,6 +8,8 @@
     "DragonFightMixin",
     "RaidMobMixin",
     "MobGoalAccessor",
+    "DisplayOutlineInvoker",
+    "BlockDisplayOutlineInvoker",
     "DragonEntityMixin",
     "RaidZombieWaterMixin",
     "RaidHuskWaterMixin"

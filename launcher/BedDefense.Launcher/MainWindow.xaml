@@ -31,15 +31,16 @@
             <StackPanel>
               <Grid Margin="0,0,0,12">
                 <TextBlock Text="플레이할 곳" FontSize="17" FontWeight="SemiBold"/>
-                <TextBlock Text="MINECRAFT 26.3" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="10" Foreground="{DynamicResource Muted}"/>
+                <TextBlock Text="MINECRAFT 26.3 / 26.4" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="10" Foreground="{DynamicResource Muted}"/>
               </Grid>
               <ComboBox x:Name="ModeBox" SelectedIndex="0" SelectionChanged="Selection_Changed" AutomationProperties.Name="설치 방식" MinHeight="40">
                 <ComboBoxItem Content="기존 Fabric에 설치"/><ComboBoxItem Content="처음 사용자 권장"/>
               </ComboBox>
-              <TextBlock Text="Fabric 프로필" Style="{StaticResource Label}" Margin="0,12,0,6"/>
+              <TextBlock x:Name="TargetLabel" Text="Fabric 프로필" Style="{StaticResource Label}" Margin="0,12,0,6"/>
               <ComboBox x:Name="ProfileBox" SelectionChanged="Selection_Changed" AutomationProperties.Name="Fabric 프로필">
                 <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Display}"/></DataTemplate></ComboBox.ItemTemplate>
               </ComboBox>
+              <ComboBox x:Name="GameBox" Visibility="Collapsed" SelectionChanged="Selection_Changed" AutomationProperties.Name="Minecraft 버전"/>
               <TextBlock Text="설치 폴더" Style="{StaticResource Label}" Margin="0,12,0,4"/>
               <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

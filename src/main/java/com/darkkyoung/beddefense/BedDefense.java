@@ -12,7 +12,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -85,15 +85,15 @@ public final class BedDefense implements ModInitializer {
                                         .then(Commands.literal("reset").executes(ctx ->
                                                 bool(ChallengeSetupWizard.setTime(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException(),true)))))
                                 .then(Commands.literal("stride")
-                                        .then(Commands.argument("days",IntegerArgumentType.integer(1,10)).executes(ctx ->
+                                        .then(Commands.argument("days",IntegerArgument.integer(1,10)).executes(ctx ->
                                                 bool(ChallengeSetupWizard.setInterval(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException(),
-                                                        IntegerArgumentType.getInteger(ctx,"days"))))))
+                                                        IntegerArgument.getInteger(ctx,"days"))))))
                                 .then(Commands.literal("manual").executes(ctx ->
                                         bool(ChallengeSetupWizard.manual(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException()))))
                                 .then(Commands.literal("adjust")
-                                        .then(Commands.argument("delta",IntegerArgumentType.integer(-5,5)).executes(ctx ->
+                                        .then(Commands.argument("delta",IntegerArgument.integer(-5,5)).executes(ctx ->
                                                 bool(ChallengeSetupWizard.adjust(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException(),
-                                                        IntegerArgumentType.getInteger(ctx,"delta"))))))
+                                                        IntegerArgument.getInteger(ctx,"delta"))))))
                                 .then(Commands.literal("confirm").executes(ctx ->
                                         bool(ChallengeSetupWizard.confirm(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException()))))
                                 .then(Commands.literal("cancel").executes(ctx ->
@@ -103,7 +103,7 @@ public final class BedDefense implements ModInitializer {
                         }))
                         .then(Commands.literal("hud").executes(ctx -> sendHud(ctx.getSource().getPlayerOrException(),0)))
                         .then(Commands.literal("debug")
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                .requires(Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS))
                                 .executes(ctx -> {
                                     ctx.getSource().sendSuccess(() -> Component.literal("§6[베드 디펜스] /beddefense debug state · day · raid · hp · cracks · preview"),false);
                                     return 1;
@@ -113,13 +113,13 @@ public final class BedDefense implements ModInitializer {
                                     var server=ctx.getSource().getServer();var p=ctx.getSource().getPlayerOrException();
                                     ctx.getSource().sendSuccess(()->Component.literal("bed="+BedVitalData.get(server.overworld()).state(p.getUUID())+" hp="+BedVitalData.get(server.overworld()).hp(p.getUUID())+" player="+ChallengeData.get(server.overworld()).playerState(p.getUUID())+" remaining="+RaidStateData.get(server.overworld()).remaining()),false);return 1;
                                 }))
-                                .then(Commands.literal("day").then(Commands.argument("day",IntegerArgumentType.integer(1,101)).executes(ctx->{
+                                .then(Commands.literal("day").then(Commands.argument("day",IntegerArgument.integer(1,101)).executes(ctx->{
                                     var server=ctx.getSource().getServer();if(!ChallengeData.get(server.overworld()).running())return 0;
-                                    ChallengeData.get(server.overworld()).debugDay(IntegerArgumentType.getInteger(ctx,"day"),ChallengeMenu.overworldClock(server));return 1;
+                                    ChallengeData.get(server.overworld()).debugDay(IntegerArgument.getInteger(ctx,"day"),ChallengeMenu.overworldClock(server));return 1;
                                 })))
                                 .then(Commands.literal("raid").executes(ctx->{var server=ctx.getSource().getServer();RaidManager.run(server,"time of minecraft:overworld set 12542");return bool(RaidManager.launch(server,(int)ChallengeData.get(server.overworld()).day(ChallengeMenu.overworldClock(server))));}))
-                                .then(Commands.literal("hp").then(Commands.argument("hp",IntegerArgumentType.integer(0,100)).executes(ctx->{
-                                    var server=ctx.getSource().getServer();var p=ctx.getSource().getPlayerOrException();int hp=IntegerArgumentType.getInteger(ctx,"hp");
+                                .then(Commands.literal("hp").then(Commands.argument("hp",IntegerArgument.integer(0,100)).executes(ctx->{
+                                    var server=ctx.getSource().getServer();var p=ctx.getSource().getPlayerOrException();int hp=IntegerArgument.getInteger(ctx,"hp");
                                     if(hp==0)SpawnBedPrototype.damage(server,p.getUUID(),100,"debug");else BedVitalData.get(server.overworld()).debugHealth(p.getUUID(),hp);return 1;
                                 })))
                                 .then(Commands.literal("preview").executes(ctx -> sendHud(ctx.getSource().getPlayerOrException(),1)))

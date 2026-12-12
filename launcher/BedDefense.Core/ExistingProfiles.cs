@@ -5,10 +5,10 @@ using System.Text;
 namespace BedDefense.Core;
 
 public sealed record FabricProfile(string FileName, string Key, string Name, string VersionId, string GameDirectory,
-    string LoaderVersion, string Fingerprint, string? Problem = null)
+    string LoaderVersion, string Fingerprint, string? Problem = null, string MinecraftVersion = ReleaseManifest.LegacyMinecraft)
 {
     public string Identity => FileName + ":" + Key;
-    public string Display => $"{Name} · {VersionId} [{FileName}]" + (Problem is null ? "" : " · 확인 필요");
+    public string Display => $"{Name} · MC {MinecraftVersion} · {VersionId} [{FileName}]" + (Problem is null ? "" : " · 확인 필요");
 }
 
 public static class ExistingProfiles
@@ -47,7 +47,7 @@ public static class ExistingProfiles
         var seen = new HashSet<string>();
         var evidence = new StringBuilder(p.ToJsonString());
         string? main = null, loader = null;
-        var minecraft = false;
+        string? minecraft = null;
         for (var depth = 0; depth < 10; depth++)
         {
             SafePaths.FileName(current);
@@ -66,11 +66,12 @@ public static class ExistingProfiles
                 loader = candidate[2];
             }
             var parent = node["inheritsFrom"]?.GetValue<string>();
-            if (parent is null) { minecraft = current == "26.3"; break; }
+            if (parent is null) { minecraft = current; break; }
             current = parent;
         }
         if (main != "net.fabricmc.loader.impl.launch.knot.KnotClient" || loader is null) throw new IOException("Fabric 클라이언트 프로필이 아닙니다.");
-        if (!minecraft) throw new IOException("Minecraft 26.3용 Fabric 프로필만 지원합니다.");
+        if (minecraft is null || !ReleaseManifest.SupportedGames.Contains(minecraft))
+            throw new IOException("지원하는 Minecraft Fabric 버전을 선택해 주세요: " + string.Join(", ", ReleaseManifest.SupportedGames));
         var game = p["gameDir"]?.GetValue<string>();
         var directory = string.IsNullOrWhiteSpace(game) ? root : Environment.ExpandEnvironmentVariables(game);
         if (directory.Contains('%') || directory.Contains("${", StringComparison.Ordinal)) throw new IOException("게임 경로의 환경 변수를 해석할 수 없습니다.");
@@ -79,12 +80,12 @@ public static class ExistingProfiles
         SafePaths.NoLinks(directory);
         if (!Directory.Exists(directory)) throw new IOException("프로필의 게임 폴더가 없습니다. 공식 런처에서 해당 프로필을 한 번 실행해 주세요.");
         return new(fileName, key, p["name"]?.GetValue<string>() ?? key, version, directory, loader,
-            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(evidence.ToString()))));
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(evidence.ToString()))), MinecraftVersion: minecraft);
     }
     public static void Unchanged(string root, FabricProfile selected)
     {
         var now = Resolve(root, selected.FileName, selected.Key);
-        if (now.Fingerprint != selected.Fingerprint || now.GameDirectory != selected.GameDirectory)
+        if (now.Fingerprint != selected.Fingerprint || now.GameDirectory != selected.GameDirectory || now.MinecraftVersion != selected.MinecraftVersion)
             throw new IOException("선택한 프로필/실행 버전이 변경되었습니다. 다시 조회해 주세요.");
     }
 }

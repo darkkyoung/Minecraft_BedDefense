@@ -22,8 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(DispenserScreen.class)
 abstract class RecoveryGhostRecipeMixin {
     @Inject(method="extractBackground",at=@At("TAIL"))
-    private void beddefense$ghostSlots(GuiGraphicsExtractor graphics,int mouseX,int mouseY,
-                                      float partialTicks,CallbackInfo info){
+    private void beddefense$ghostSlots(GuiGraphicsExtractor graphics,CallbackInfo info){
         DispenserScreen screen=(DispenserScreen)(Object)this;
         String title=screen.getTitle().getString();
         if(!title.contains("[BedDefense 복구]"))return;

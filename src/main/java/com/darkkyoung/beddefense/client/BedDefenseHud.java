@@ -2,12 +2,11 @@ package com.darkkyoung.beddefense.client;
 
 import java.util.Locale;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
@@ -132,7 +131,7 @@ public final class BedDefenseHud {
         };
     }
 
-    public static void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+    public static void render(GuiGraphicsExtractor graphics) {
         Minecraft mc = Minecraft.getInstance();
         if (!visible || mc.player == null || mc.level == null || mc.gui.hud.isHidden()) {
             return;
@@ -191,10 +190,10 @@ public final class BedDefenseHud {
             graphics.fill(0,0,screenWidth,mc.getWindow().getGuiScaledHeight(),0x55FFFFFF);
         Identifier background=Identifier.fromNamespaceAndPath("minecraft","boss_bar/"+color+"_background");
         Identifier foreground=Identifier.fromNamespaceAndPath("minecraft","boss_bar/"+color+"_progress");
-        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, background, barX+jitter,barY,BAR_WIDTH,BAR_HEIGHT);
+        graphics.blitSprite(GuiPipeline.TEXTURED, background, barX+jitter,barY,BAR_WIDTH,BAR_HEIGHT);
         if(state==0)graphics.fill(barX+1,barY+1,barX+BAR_WIDTH-1,barY+BAR_HEIGHT-1,0xFF252525);
         int progress=Math.max(0,Math.min(BAR_WIDTH,Math.round(visibleRatio*BAR_WIDTH)));
-        if(progress>0)graphics.blitSprite(RenderPipelines.GUI_TEXTURED, foreground,
+        if(progress>0)graphics.blitSprite(GuiPipeline.TEXTURED, foreground,
                 BAR_WIDTH,BAR_HEIGHT,0,0,barX+jitter,barY,progress,BAR_HEIGHT);
 
         // AllBlocks-style centerpiece: the BED NAME is larger and bolder than its status.

@@ -57,7 +57,7 @@ public sealed class FileTransaction(Installation installation)
     private Journal ReadJournal()
     {
         var j = JsonSerializer.Deserialize<Journal>(File.ReadAllText(JournalPath), ReleaseManifest.Json) ?? throw new IOException("복구 기록을 읽지 못했습니다.");
-        j.Manifest.Validate();
+        j.Manifest.Validate(minecraft: installation.MinecraftVersion);
         if (!Regex.IsMatch(j.Id, "^[a-f0-9]{32}$") || j.Phase is not ("prepared" or "committed") || j.Entries.Length > 110)
             throw new IOException("복구 기록 형식 오류");
         var allowed = Allowed(j.Manifest);
@@ -100,7 +100,7 @@ public sealed class FileTransaction(Installation installation)
     }
     public void Apply(ReleaseManifest manifest, IReadOnlyList<FileChange> changes, Action? guard = null, Action<int>? afterWrite = null)
     {
-        manifest.Validate();
+        manifest.Validate(minecraft: installation.MinecraftVersion);
         if (File.Exists(JournalPath)) throw new IOException("먼저 이전 설치 복구를 완료해 주세요.");
         var id = Guid.NewGuid().ToString("N");
         Directory.CreateDirectory(BackupDir(id));

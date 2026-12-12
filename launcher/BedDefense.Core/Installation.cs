@@ -14,20 +14,24 @@ public sealed class Installation
     public string TransactionRoot => IsExisting ? Instance : Root;
     public string BedDefenseTarget { get; }
     public IEnumerable<Payload> ManagedFiles(ReleaseManifest manifest) => IsExisting ? manifest.Files.Where(f => f.Role == "beddefense") : manifest.Files;
-    public string ProfileKey => "beddefense-managed-26.3";
+    public string MinecraftVersion { get; }
+    public string ProfileKey => $"beddefense-managed-{MinecraftVersion}";
+    public string ProfileName => ExistingProfile?.Name ?? $"Bed Defense {MinecraftVersion}";
     public string StatePath => SafePaths.Under(Control, "installed.json");
-    public Installation(string root, FabricProfile? existing = null)
+    public Installation(string root, FabricProfile? existing = null, string minecraft = ReleaseManifest.LegacyMinecraft)
     {
         if (!Path.IsPathFullyQualified(root) || root.StartsWith(@"\\")) throw new IOException("로컬 Minecraft 폴더를 선택해 주세요.");
         Root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
         SafePaths.NoLinks(Root);
         ExistingProfile = existing;
+        MinecraftVersion = existing?.MinecraftVersion ?? minecraft;
+        _ = ReleaseManifest.DependenciesFor(MinecraftVersion);
         if (existing is not null)
         {
             if (existing.Problem is not null) throw new IOException(existing.Problem);
             ExistingProfiles.Unchanged(Root, existing);
         }
-        Instance = existing?.GameDirectory ?? SafePaths.Under(Root, "instances/BedDefense_26.3");
+        Instance = existing?.GameDirectory ?? SafePaths.Under(Root, $"instances/BedDefense_{MinecraftVersion}");
         Control = SafePaths.Under(Instance, IsExisting ? ".beddefense-existing" : ".beddefense");
         BedDefenseTarget = SafePaths.Under(Instance, "mods/beddefense-managed.jar");
         if (IsExisting)
@@ -50,19 +54,31 @@ public sealed class Installation
     {
         if (!Directory.Exists(Root) || ProfilePaths().Length == 0)
             throw new IOException("공식 Minecraft Launcher 설치 정보를 찾지 못했습니다. 공식 런처를 설치·실행하거나 올바른 Minecraft 폴더를 선택해 주세요.");
-        if (ExistingProfile is not null) ExistingProfiles.Unchanged(Root, ExistingProfile);
-        var vanilla = SafePaths.Under(Root, "versions/26.3/26.3.json");
-        var jar = SafePaths.Under(Root, "versions/26.3/26.3.jar");
+        if (ExistingProfile is not null)
+        {
+            ExistingProfiles.Unchanged(Root, ExistingProfile);
+            if (ExistingProfiles.Discover(Root).Any(p => p.Problem is null && p.MinecraftVersion != MinecraftVersion
+                && p.GameDirectory.Equals(Instance, StringComparison.OrdinalIgnoreCase)))
+                throw new IOException("서로 다른 Minecraft 버전이 이 게임 폴더를 공유합니다. 선택한 프로필에 별도의 게임 폴더를 지정해 주세요.");
+        }
+        var vanilla = SafePaths.Under(Root, $"versions/{MinecraftVersion}/{MinecraftVersion}.json");
+        var jar = SafePaths.Under(Root, $"versions/{MinecraftVersion}/{MinecraftVersion}.jar");
         if (!File.Exists(vanilla) || !File.Exists(jar))
-            throw new IOException("공식 런처에서 순정 Minecraft Java 26.3을 한 번 실행하고 종료해 주세요. 게임과 Java 25는 공식 런처가 준비합니다.");
+            throw new IOException($"공식 런처에서 순정 Minecraft Java {MinecraftVersion}을 한 번 실행하고 종료해 주세요. 게임과 Java 25는 공식 런처가 준비합니다.");
         var doc = JsonNode.Parse(File.ReadAllText(vanilla));
-        if (doc?["id"]?.GetValue<string>() != "26.3" || doc?["javaVersion"]?["majorVersion"]?.GetValue<int>() != 25)
-            throw new InvalidDataException("Minecraft 26.3 / Java 25 버전 정보가 일치하지 않습니다.");
+        if (doc?["id"]?.GetValue<string>() != MinecraftVersion || doc?["javaVersion"]?["majorVersion"]?.GetValue<int>() != 25)
+            throw new InvalidDataException($"Minecraft {MinecraftVersion} / Java 25 버전 정보가 일치하지 않습니다.");
         foreach (var p in ProfilePaths())
             if (JsonNode.Parse(File.ReadAllText(p))?["profiles"] is not JsonObject)
                 throw new InvalidDataException("공식 런처 프로필 파일이 손상되었습니다. 자동으로 덮어쓰지 않습니다.");
     }
-    public ReleaseManifest? Installed() => File.Exists(StatePath) ? ReleaseManifest.Parse(File.ReadAllText(StatePath)) : null;
+    public ReleaseManifest? Installed()
+    {
+        if (!File.Exists(StatePath)) return null;
+        var installed = ReleaseManifest.Parse(File.ReadAllText(StatePath));
+        installed.Validate(minecraft: MinecraftVersion);
+        return installed;
+    }
     public string Target(Payload file, ReleaseManifest manifest) => file.Role switch
     {
         "beddefense" => BedDefenseTarget,
@@ -75,6 +91,7 @@ public sealed class Installation
     {
         try
         {
+            manifest.Validate(minecraft: MinecraftVersion);
             foreach (var f in ManagedFiles(manifest)) Downloads.Verify(Target(f, manifest), f.Size, f.Sha256);
             if (IsExisting) { ModCompatibility.Check(this, manifest, BedDefenseTarget); return true; }
             foreach (var p in ProfilePaths())
@@ -92,10 +109,10 @@ public sealed class Installation
         var root = JsonNode.Parse(File.ReadAllText(path))?.AsObject() ?? throw new InvalidDataException("프로필 JSON 오류");
         var profiles = root["profiles"]?.AsObject() ?? throw new InvalidDataException("프로필 목록 없음");
         var existing = profiles[ProfileKey];
-        if (existing is not null && (existing["gameDir"]?.GetValue<string>() != Instance || existing["name"]?.GetValue<string>() != "Bed Defense 26.3"))
+        if (existing is not null && (existing["gameDir"]?.GetValue<string>() != Instance || existing["name"]?.GetValue<string>() != ProfileName))
             throw new IOException("Bed Defense 프로필 키가 다른 설치에서 사용 중입니다. 기존 프로필을 덮어쓰지 않습니다.");
         var p = existing?.DeepClone().AsObject() ?? new JsonObject();
-        p["name"] = "Bed Defense 26.3"; p["type"] = "custom"; p["gameDir"] = Instance;
+        p["name"] = ProfileName; p["type"] = "custom"; p["gameDir"] = Instance;
         p["lastVersionId"] = manifest.VersionId; p["icon"] = "Red_Bed";
         if (existing is null) p["created"] = DateTimeOffset.UtcNow.ToString("o");
         profiles[ProfileKey] = p;
@@ -147,13 +164,17 @@ public sealed class Installation
             if (r.GetProperty("id").GetString() != (file.Role == "beddefense" ? "beddefense" : "fabric-api") ||
                 r.GetProperty("version").GetString() != (file.Role == "beddefense" ? manifest.ModVersion : manifest.FabricApiVersion))
                 throw new InvalidDataException("모드 ID/버전 불일치");
-            var mc = r.GetProperty("depends").GetProperty("minecraft").GetRawText();
-            if (!mc.Contains("26.3", StringComparison.Ordinal) || mc.Contains("26.2", StringComparison.Ordinal)) throw new InvalidDataException("모드 Minecraft 호환성 오류");
+            var mc = JsonNode.Parse(r.GetProperty("depends").GetProperty("minecraft").GetRawText());
+            var matches = file.Role == "beddefense"
+                ? mc is JsonValue predicate && (predicate.GetValue<string>() == manifest.MinecraftVersion ||
+                   (manifest.MinecraftVersion == ReleaseManifest.LegacyMinecraft && predicate.GetValue<string>() == "~26.3"))
+                : FabricVersions.Matches(manifest.MinecraftVersion, mc);
+            if (!matches) throw new InvalidDataException("모드 Minecraft 호환성 오류");
         }
         else if (file.Role == "fabricProfile")
         {
             var root = JsonNode.Parse(File.ReadAllText(path)) ?? throw new InvalidDataException("Fabric 프로필 오류");
-            if (root["id"]?.GetValue<string>() != manifest.VersionId || root["inheritsFrom"]?.GetValue<string>() != "26.3" ||
+            if (root["id"]?.GetValue<string>() != manifest.VersionId || root["inheritsFrom"]?.GetValue<string>() != manifest.MinecraftVersion ||
                 root["mainClass"]?.GetValue<string>() != "net.fabricmc.loader.impl.launch.knot.KnotClient") throw new InvalidDataException("Fabric 프로필 호환성 오류");
             var libraries = root["libraries"]?.AsArray() ?? throw new InvalidDataException("Fabric 라이브러리 없음");
             var names = new HashSet<string>(StringComparer.Ordinal);

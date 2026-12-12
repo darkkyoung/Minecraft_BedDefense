@@ -9,9 +9,15 @@ public sealed record ReleaseManifest(int SchemaVersion, string Channel, string M
     string Tag, string Notes, Payload[] Files)
 {
     public const string Repository = "darkkyoung/Minecraft_BedDefense";
-    public const string SupportedMinecraft = "26.3";
-    public const string SupportedLoader = "0.19.5";
-    public const string SupportedApi = "0.163.0+26.3";
+    public const string LegacyMinecraft = "26.3";
+    public const string LatestMinecraft = "26.4";
+    public static IReadOnlyList<string> SupportedGames { get; } = Array.AsReadOnly(new[] { LatestMinecraft, LegacyMinecraft });
+    public static (string Loader, string Api) DependenciesFor(string minecraft) => minecraft switch
+    {
+        LegacyMinecraft => ("0.19.5", "0.163.0+26.3"),
+        LatestMinecraft => ("0.20.1", "0.169.3+26.4"),
+        _ => throw new InvalidDataException("지원하지 않는 Minecraft 버전입니다: " + minecraft)
+    };
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
     public string VersionId => $"beddefense-fabric-{LoaderVersion}-{MinecraftVersion}";
     public string DisplayVersion => $"{ModVersion} · dev.{BuildNumber} · {Commit[..7]}";
@@ -21,10 +27,11 @@ public sealed record ReleaseManifest(int SchemaVersion, string Channel, string M
         value.Validate();
         return value;
     }
-    public void Validate(string channel = "dev", string minecraft = SupportedMinecraft)
+    public void Validate(string channel = "dev", string? minecraft = null)
     {
-        if (SchemaVersion != 1 || Channel != channel || MinecraftVersion != minecraft ||
-            minecraft != SupportedMinecraft || LoaderVersion != SupportedLoader || FabricApiVersion != SupportedApi ||
+        var dependencies = DependenciesFor(MinecraftVersion);
+        if (SchemaVersion != 1 || Channel != channel || (minecraft is not null && MinecraftVersion != minecraft) ||
+            LoaderVersion != dependencies.Loader || FabricApiVersion != dependencies.Api ||
             BuildNumber < 1 || (Commit is null || !Regex.IsMatch(Commit, "^[0-9a-f]{40}$")) ||
             Tag != $"{Channel}-mc{MinecraftVersion}-{BuildNumber}-{Commit[..12]}" ||
             string.IsNullOrWhiteSpace(ModVersion) || ModVersion.Length > 100 || Notes is null || Notes.Length > 65536)
