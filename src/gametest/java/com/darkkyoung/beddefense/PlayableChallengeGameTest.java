@@ -322,6 +322,16 @@ public class PlayableChallengeGameTest {
                     "untracked vanilla zombie retains its normal conversion eligibility");
             raid.remove(zombieId);raid.remove(huskId);
             raidZombie.discard();raidHusk.discard();wildZombie.discard();
+            Mob original=mob(world,"frostbite",raidZombieSpot);
+            Mob replacement=mob(world,"zombie",raidHuskSpot);
+            var record=new RaidStateData.Raider("minecraft:overworld",owner,25,1);
+            raid.track(original.getUUID(),record);
+            int before=raid.remaining();
+            RaidManager.onConversion(original,replacement);
+            original.discard();
+            h.assertTrue(raid.remaining()==before && record.equals(raid.raider(replacement.getUUID())),
+                    "conversion handoff on real server mobs preserves raid slot after original discard");
+            raid.remove(replacement.getUUID());replacement.discard();
             testRecoveryBeaconLifecycle(h);
         });
     }
@@ -540,6 +550,30 @@ public class PlayableChallengeGameTest {
         world.setBlock(foot.south(),Blocks.AIR.defaultBlockState(),3);bed(world,foot);
         h.assertTrue(BedVitalData.get(world).state(owner)==2&&BedVitalData.get(world).hp(owner)==0,"breaking head and replacing ordinary bed cannot revive it");
         h.succeed();
+    }
+    @GameTest(maxTicks=120,dimension="minecraft:overworld")
+    public void deepFreezeRealMobTypesAndSpeed(GameTestHelper h){
+        ServerLevel world=h.getLevel();
+        BlockPos pos=h.absolutePos(new BlockPos(1,2,1));
+        world.setBlock(pos.below(),Blocks.STONE.defaultBlockState(),3);
+        for(String name:List.of("frostbite","bogged","parched","breeze")){
+            Mob raider=mob(world,name,pos);
+            h.assertTrue(BuiltInRegistries.ENTITY_TYPE.getKey(raider.getType()).toString().equals("minecraft:"+name),
+                    "new roster type resolves to a real Minecraft 26.4 mob: "+name);
+            DeepFreezeRaidBalance.configure(raider,60,0,"minecraft:"+name,true,false);
+            if(!name.equals("breeze")){
+                var speed=raider.getEffect(MobEffects.SPEED);
+                h.assertTrue(speed!=null&&speed.getAmplifier()==2,"eligible new hard raider receives Speed III");
+            }
+            raider.discard();
+        }
+        Mob frostbite=mob(world,"frostbite",pos);
+        h.assertTrue(frostbite instanceof net.minecraft.world.entity.monster.zombie.Zombie,
+                "Frostbite must support the vanilla baby variant");
+        DeepFreezeRaidBalance.configure(frostbite,80,0,DeepFreezeRaidBalance.BABY_FROSTBITE,true,false);
+        h.assertTrue(((net.minecraft.world.entity.monster.zombie.Zombie)frostbite).isBaby()
+                && frostbite.getEffect(MobEffects.SPEED)==null,"designated baby Frostbite has no speed stacking");
+        frostbite.discard();h.succeed();
     }
     private static ServerPlayer respawn(ServerPlayer old){
         old.connection.handleClientCommand(new net.minecraft.network.protocol.game.ServerboundClientCommandPacket(

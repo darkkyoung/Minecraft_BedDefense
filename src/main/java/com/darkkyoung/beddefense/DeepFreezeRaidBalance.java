@@ -75,7 +75,7 @@ public final class DeepFreezeRaidBalance {
     public static int speedAmplifier(String type,int day,int index,boolean hard,boolean normal){
         if(BABY_FROSTBITE.equals(type)||HardRaidBalance.BABY_ZOMBIE.equals(type))return -1;
         String role=speedRole(type);
-        if(hard&&day>=51&&RaidManager.speedAmplifier(role,day,index)==2)return 2;
+        if(hard&&day>=51&&(RaidManager.speedAmplifier(role,day,index)==2||role.equals("minecraft:drowned")))return 2;
         return hard?HardRaidBalance.speedAmplifier(role,day,index):
             normal?NormalRaidBalance.speedAmplifier(role,day,index):RaidManager.speedAmplifier(role,day,index);
     }

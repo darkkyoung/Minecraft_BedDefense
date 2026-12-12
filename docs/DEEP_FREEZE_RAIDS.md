@@ -15,3 +15,5 @@ Easy also fills missing regular types (husk 3, drowned 12, cave spider 20, stray
 Conversion: Fabric callback transfers the previous raid ledger record to the converted UUID before old entity discard. Existing water guards stay. Natural non-raiders are untouched. The unit test verifies ledger transfer; actual powder-snow/water conversion, equipment drops and combat AI require server acceptance, including new entity spawn and ledger lifecycle, not just compiling. No claim of physical gameplay acceptance. Public release requires green server/client/Windows gates, and a manual check of the real release updater.
 
 Test new worlds at days 1, 10, 25, 50, 80, 100; replay old in-progress profiles; inspect natural and raid zombie/Frostbite powder-snow and water conversion; check Breeze attack/bed navigation, baby variants, late Speed III, HUD, multiplayer and dawn accounting.
+
+Additional server GameTests create all four new entity types, verify actual baby Frostbite and Speed III effects, and exercise ledger handoff between real server entities. This does not simulate the complete natural conversion timer; that remains required for release acceptance.
