@@ -1,0 +1,79 @@
+name: Minecraft Java release compatibility
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/minecraft-compatibility.yml'
+      - 'launcher/scripts/watch_minecraft.py'
+      - 'launcher/scripts/test_watch_minecraft.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: minecraft-compatibility-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check release selection and snapshot exclusion
+        run: python3 -m unittest discover -s launcher/scripts -p test_watch_minecraft.py
+      - name: Detect official Minecraft Java release
+        if: github.event_name != 'pull_request'
+        id: detect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 launcher/scripts/watch_minecraft.py detect
+      - uses: actions/checkout@v4
+        if: steps.detect.outputs.state == 'probe'
+        with:
+          ref: ${{ steps.detect.outputs.baseline }}
+          path: compatibility-probe
+          persist-credentials: false
+      - name: Prepare a disposable build of the new target
+        if: steps.detect.outputs.state == 'probe'
+        id: prepare
+        env:
+          MC: ${{ steps.detect.outputs.version }}
+          LOADER: ${{ steps.detect.outputs.loader }}
+          FABRIC_API: ${{ steps.detect.outputs.api }}
+          JAVA: ${{ steps.detect.outputs.java }}
+        run: python3 launcher/scripts/watch_minecraft.py prepare compatibility-probe "$MC" "$LOADER" "$FABRIC_API" "$JAVA"
+      - uses: actions/setup-java@v4
+        if: steps.detect.outputs.state == 'probe'
+        with:
+          distribution: temurin
+          java-version: ${{ steps.detect.outputs.java }}
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.detect.outputs.state == 'probe'
+        with:
+          gradle-version: ${{ steps.prepare.outputs.gradle }}
+      - name: Compile and run gameplay server tests
+        if: steps.detect.outputs.state == 'probe'
+        working-directory: compatibility-probe
+        run: gradle build --no-daemon --stacktrace
+      - name: Run HUD and client integration tests
+        if: steps.detect.outputs.state == 'probe'
+        working-directory: compatibility-probe
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          SDL_VIDEO_DRIVER: x11
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers xvfb
+          gradle downloadAssets --no-daemon
+          xvfb-run -a -s '-screen 0 1920x1080x24 +extension GLX -noreset' gradle runClientGameTest --no-daemon --stacktrace
+      - name: Summarize compatibility probe
+        if: always() && steps.detect.outputs.state == 'probe'
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          echo "Candidate gameplay tests: $RESULT. No build was published. A version-branch release also needs the Windows and release-bundle checks." >> "$GITHUB_STEP_SUMMARY"
