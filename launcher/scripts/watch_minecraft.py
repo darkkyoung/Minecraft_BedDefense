@@ -44,12 +44,17 @@ def select_release(manifest, releases):
 
 
 def choose_api(xml, version):
-    suffix = "+" + version
-    found = [
-        v.text for v in ET.fromstring(xml).findall("./versioning/versions/version")
-        if v.text and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+" + re.escape(suffix), v.text)
-    ]
-    return max(found, key=lambda v: tuple(map(int, v.removesuffix(suffix).split("."))), default=None)
+    all_versions = [v.text for v in ET.fromstring(xml).findall("./versioning/versions/version")]
+    line = ".".join(version.split(".")[:2])
+    # Fabric can keep publishing under the major/minor coordinate for hotfixes.
+    # Prefer the exact game version. A line fallback still must pass real Fabric tests.
+    for target in dict.fromkeys((version, line)):
+        suffix = "+" + target
+        found = [v for v in all_versions if v and
+                 re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+" + re.escape(suffix), v)]
+        if found:
+            return max(found, key=lambda v: tuple(map(int, v.removesuffix(suffix).split("."))))
+    return None
 
 
 def choose_loader(choices):

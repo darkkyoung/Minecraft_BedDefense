@@ -30,6 +30,9 @@ class WatchMinecraftTests(unittest.TestCase):
         names = ("0.100.0+26.3", "0.169.9+26.4", "0.169.10+26.4", "0.170.0-beta+26.4")
         xml = "<metadata><versioning><versions>" + "".join(f"<version>{n}</version>" for n in names) + "</versions></versioning></metadata>"
         self.assertEqual(choose_api(xml, "26.4"), "0.169.10+26.4")
+        self.assertEqual(choose_api(xml, "26.4.1"), "0.169.10+26.4")
+        self.assertEqual(choose_api(xml.replace("</versions>", "<version>0.170.0+26.4.1</version></versions>"), "26.4.1"), "0.170.0+26.4.1")
+        self.assertIsNone(choose_api(xml, "26.5"))
         self.assertEqual(choose_loader([{"loader": {"version": "0.21.0", "stable": False}},
                                         {"loader": {"version": "0.20.1", "stable": True}}]), "0.20.1")
 
