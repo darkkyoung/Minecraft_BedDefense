@@ -35,7 +35,7 @@ public class ClientHudGameTest implements FabricClientGameTest {
             context.waitFor(mc->!com.darkkyoung.beddefense.client.WelcomeChatDisplay.showing());
             context.waitTicks(3);
             context.runOnClient(mc->mc.player.connection.sendCommand("beddefense setup time reset"));
-            context.runOnClient(mc->mc.player.connection.sendCommand("beddefense setup stride 2"));
+            context.runOnClient(mc->mc.player.connection.sendCommand("beddefense setup period 3"));
             // Exercise actual client-side chat closing on the setup confirmation.
             context.runOnClient(mc->mc.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false)));
             context.runOnClient(mc->mc.player.connection.sendCommand("beddefense setup confirm"));

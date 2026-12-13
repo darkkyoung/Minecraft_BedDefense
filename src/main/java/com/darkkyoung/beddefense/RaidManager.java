@@ -58,7 +58,8 @@ public final class RaidManager {
         int decision=challenge.sleeplessHorror()?HorrorNight.DECISION_TICK:(int)BEDTIME_TICK;
         if(challenge.sleeplessHorror())HorrorManager.tick(server,challenge,state,day,time);
         if(time>=decision&&time<SUNRISE_TICK&&day>state.lastRaidDay()){
-            if(!challenge.sleeplessHorror()||!HorrorManager.decide(server,challenge,state,day))launch(server,day);
+            if((!challenge.sleeplessHorror()||!HorrorManager.decide(server,challenge,state,day))
+                    && RaidSchedule.automatic(challenge.raidPeriod(),day))launch(server,day);
         }
         SiegeController.tick(server);
         if(server.overworld().getGameTime()%20!=0)return;
@@ -74,7 +75,7 @@ public final class RaidManager {
         ChallengeData challenge=ChallengeData.get(server.overworld());
         RaidStateData state=RaidStateData.get(server.overworld());
         if(!challenge.running()||state.active()||day<=state.lastRaidDay()||day>100)return false;
-        int roster=ChallengeBalance.rosterDay(day,ChallengeOptionsData.get(server.overworld()).raidStride());
+        int roster=RaidSchedule.roster(day,challenge.raidPeriod(),ChallengeOptionsData.get(server.overworld()).raidStride());
         boolean hard=hardMode(server), normal=normalV2Mode(server);
         boolean randomHard=randomizedHardMode(server), randomized=randomHard||normal;
         // Exactly one server-owned roll per night across every participating player.
@@ -96,6 +97,20 @@ public final class RaidManager {
                     +" §7("+lower+"~"+upper+")":""));
         run(server,"execute as @a at @s run playsound minecraft:event.raid.horn master @s ~ ~ ~ 1 1");
         return true;
+    }
+    public static boolean launchManual(MinecraftServer server,ServerPlayer player){
+        var challenge=ChallengeData.get(server.overworld());
+        var state=RaidStateData.get(server.overworld());
+        long clock=ChallengeMenu.overworldClock(server),time=Math.floorMod(clock,24000);
+        int day=(int)challenge.day(clock);
+        if(!challenge.running()||challenge.raidPeriod()!=0||!HorrorManager.eligible(player,challenge)
+            ||!player.level().dimension().equals(Level.OVERWORLD)||time<HorrorManager.raidStart(challenge.sleeplessHorror())
+            ||time>=SUNRISE_TICK||day<1||day>100||state.active()||state.lastRaidDay()>=day
+            ||(challenge.sleeplessHorror()&&HorrorManager.decide(server,challenge,state,day))){
+            player.sendSystemMessage(Component.literal("§e수동 레이드는 수동 모드의 밤 이벤트 판정 이후, 공포의 밤이 아닌 날에 하루 한 번 시작할 수 있습니다."));
+            return false;
+        }
+        return launch(server,day);
     }
     private static void spawnPending(MinecraftServer server,RaidStateData state){
         int budget=ChallengeBalance.SPAWNS_PER_SECOND;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-alpha.17+26.4 — Raid period and operator test powers
+- New runs select actual ordinary raid days 1/3/5/10 or manual; legacy active runs keep their nightly roster stride. Horror decisions remain nightly.
+- Manual mode starts one normal raid per eligible night through `/beddefense raid` unless a horror event takes priority.
+- Self-only operator commands `/무적` and `/invincible` apply infinite displayed level 255 Strength, Regeneration and Resistance; `off` removes matching test effects.
+
+
 ## 0.2.0-alpha.15+26.4 — Deep Freeze raid diversity candidate
 - New saved raid profiles 5/6/7 add Frostbite, Bogged, Parched, Breeze and staged baby Frostbite slots, including varied Easy raids. Keep previous totals, captain slots and siege profiles.
 - New Hard profile guarantees Speed III on eligible regular ground raiders from roster day 51, including new compatible variants. No extra speed on designated baby slots.

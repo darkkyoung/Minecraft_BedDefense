@@ -49,9 +49,11 @@ public class PlayableChallengeGameTest {
         p.teleportTo(world,foot.getX()+.5,foot.getY(),foot.getZ()+.5,Set.of(),0,0,false);
         ChallengeMenu.show(p,server);
         h.assertTrue(ChallengeSetupWizard.begin(server,p),"setup opens");
-        ChallengeSetupWizard.setDifficulty(server,p,"쉬움");ChallengeSetupWizard.setTime(server,p,true);ChallengeSetupWizard.setInterval(server,p,2);
-        h.assertTrue(ChallengeOptionsData.get(world).raidStride()==2,"settings saved before countdown");
+        ChallengeSetupWizard.setDifficulty(server,p,"쉬움");ChallengeSetupWizard.setTime(server,p,true);ChallengeSetupWizard.setInterval(server,p,3);
+        h.assertTrue(ChallengeOptionsData.get(world).raidPeriod()==3,"period saved before countdown");
         ChallengeSetupWizard.cancel(server,p);ChallengeSetupWizard.begin(server,p);
+        h.assertTrue(ChallengeOptionsData.get(world).raidPeriod()==3,"reopened settings retained period");
+        ChallengeSetupWizard.setInterval(server,p,1);
         // Inventory must survive the countdown and disappear only on successful challenge start.
         p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.STONE, 17));
         p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(net.minecraft.world.item.Items.SHIELD));
@@ -76,11 +78,18 @@ public class PlayableChallengeGameTest {
             h.assertTrue(p.getInventory().isEmpty() && p.getOffhandItem().isEmpty()
                     && p.containerMenu.getCarried().isEmpty(),
                     "completed start clears hotbar, armor, offhand, inventory and cursor");
+            TestPowers.enable(p);
+            for(var effect:List.of(MobEffects.STRENGTH,MobEffects.REGENERATION,MobEffects.RESISTANCE)){
+                var instance=p.getEffect(effect);
+                h.assertTrue(instance!=null&&instance.getAmplifier()==254&&instance.getDuration()==-1,"real infinite level 255 test effect");
+            }
+            TestPowers.disable(p);
+            h.assertTrue(p.getEffect(MobEffects.RESISTANCE)==null,"test effect can be removed");
             // Preserve this test scenario's invulnerability fixture after mode transitions.
             p.getAbilities().invulnerable=true;
             h.assertTrue(ChallengeData.get(world).raidProfile()==ChallengeData.PROFILE_EASY_264,
                     "Easy acceptance scenario preserves the original five-zombie first night");
-            h.assertTrue(ChallengeOptionsData.get(world).raidStride()==2,"reopened settings retained multiplier");
+            h.assertTrue(ChallengeData.get(world).raidPeriod()==1,"new run freezes selected period");
             h.assertTrue(ChallengeMenu.overworldClock(server)<100,"reset selected: day one morning");
             h.assertTrue(BedVitalData.get(world).state(p.getUUID())==0,"no bed before first interaction");
             RaidManager.run(server,"time of minecraft:overworld set " + HorrorManager.raidStart(true));

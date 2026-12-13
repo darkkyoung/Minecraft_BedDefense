@@ -69,10 +69,12 @@ public final class ChallengeMenu {
         }
         player.sendSystemMessage(Component.literal("§7목표: §f100일 안에 엔더 드래곤을 처치하세요."));
         player.sendSystemMessage(Component.literal("§7침대: §f첫 번째 스폰 침대가 유일한 리스폰 지점입니다."));
-        player.sendSystemMessage(Component.literal("§7레이드: §f일반 레이드의 편성은 진행 배속에 따라 강화됩니다."));
+        player.sendSystemMessage(Component.literal("§7레이드 주기: §f"+(data.raidPeriod()<0?"기존 매일 · 편성 배속 ×"+ChallengeOptionsData.get(server.overworld()).raidStride():RaidSchedule.label(data.raidPeriod()))));
+        if(data.running()&&data.raidPeriod()==0&&data.participating(player.getUUID()))
+            player.sendSystemMessage(button(" [레이드 시작] ",ChatFormatting.RED,"/beddefense raid","수동 모드에서 오늘 밤 일반 레이드를 시작합니다"));
         if(data.sleeplessHorror())player.sendSystemMessage(Component.translatable("beddefense.horror.rules"));
         player.sendSystemMessage(Component.literal("§7패배: §f침대가 없거나 파괴된 후 죽으면 탈락합니다."));
-        player.sendSystemMessage(Component.literal("§7수리: §f에메랄드 또는 다이아몬드 1개 = HP 1 · 회수: 침대 파괴"));
+        player.sendSystemMessage(Component.literal("§7수리: §f에메랄드 1개 = HP 1 · 회수: 침대 파괴"));
         player.sendSystemMessage(Component.literal("§8/beddefense · 채팅 메뉴 다시 열기"));
     }
 
@@ -90,7 +92,7 @@ public final class ChallengeMenu {
                 Component.literal("§7침대가 없거나 파괴된 상태에서 사망하면 챌린지에서 탈락합니다."),
                 Component.literal(""),
                 button("   [게임 시작]", ChatFormatting.GREEN,
-                        "/beddefense setup", "난이도·시간·레이드 편성 배속을 설정합니다"),
+                        "/beddefense setup", "난이도·시간·레이드 주기를 설정합니다"),
                 Component.literal("§8/beddefense · 채팅 메뉴 다시 열기"),
                 Component.literal("§8━━━━━━━━━━━━━━━━━━━━━━━━━━")
         );
@@ -106,7 +108,7 @@ public final class ChallengeMenu {
         String difficulty = ChallengeOptionsData.get(server.overworld()).difficulty();
         int profile = HardRaidBalance.enabled(difficulty) ? ChallengeData.PROFILE_HARD_264
                 : "쉬움".equals(difficulty) ? ChallengeData.PROFILE_EASY_264 : ChallengeData.PROFILE_NORMAL_264;
-        if (!data.start(server.overworld().getGameTime(), overworldClock(server), profile)) {
+        if (!data.start(server.overworld().getGameTime(), overworldClock(server), profile, ChallengeOptionsData.get(server.overworld()).raidPeriod())) {
             player.sendSystemMessage(Component.literal("§e이미 진행 중인 챌린지입니다."));
             return false;
         }
@@ -141,7 +143,7 @@ public final class ChallengeMenu {
             player.sendSystemMessage(Component.literal((data.running()?"§a진행 중: §f":"§e종료: §f")
                     + data.day(overworldClock(server)) + "일차 · " + time));
             player.sendSystemMessage(Component.literal("§7난이도: " + opts.difficulty()
-                    + " · 레이드 편성 진행 ×" + opts.raidStride()));
+                    + " · 레이드 주기: " + (data.raidPeriod()<0?"기존 매일 · 편성 배속 ×"+opts.raidStride():RaidSchedule.label(data.raidPeriod()))));
         }
         player.sendSystemMessage(button(" [메뉴] ", ChatFormatting.YELLOW,
                 "/beddefense", "메뉴 다시 열기"));

@@ -29,6 +29,7 @@ public final class HorrorManager {
     }
 
     static boolean decide(MinecraftServer server, ChallengeData challenge, RaidStateData state, int day) {
+        if(state.horror().decidedDay>=day)return state.horror().wave==day;
         List<UUID> prey = new ArrayList<>();
         long time = Math.floorMod(ChallengeMenu.overworldClock(server), 24000);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -47,6 +48,8 @@ public final class HorrorManager {
             else if (streak > 0) player.sendSystemMessage(Component.translatable("beddefense.horror.streak", streak, THRESHOLD), true);
             state.setDirty();
         }
+        state.horror().decidedDay=day;
+        state.setDirty();
         if (prey.isEmpty()) return false;
         state.launchHorror(day, prey);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
