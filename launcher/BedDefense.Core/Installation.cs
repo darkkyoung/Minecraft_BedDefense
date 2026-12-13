@@ -97,7 +97,8 @@ public sealed class Installation
             foreach (var p in ProfilePaths())
             {
                 var profile = JsonNode.Parse(File.ReadAllText(p))?["profiles"]?[ProfileKey];
-                if (profile?["gameDir"]?.GetValue<string>() != Instance || profile?["lastVersionId"]?.GetValue<string>() != manifest.VersionId) return false;
+                if (profile?["gameDir"]?.GetValue<string>() != Instance || profile?["lastVersionId"]?.GetValue<string>() != manifest.VersionId
+                    || profile?["icon"]?.GetValue<string>() != LauncherArtwork.ProfileIcon) return false;
             }
             return ProfilePaths().Length > 0;
         }
@@ -113,7 +114,7 @@ public sealed class Installation
             throw new IOException("Bed Defense 프로필 키가 다른 설치에서 사용 중입니다. 기존 프로필을 덮어쓰지 않습니다.");
         var p = existing?.DeepClone().AsObject() ?? new JsonObject();
         p["name"] = ProfileName; p["type"] = "custom"; p["gameDir"] = Instance;
-        p["lastVersionId"] = manifest.VersionId; p["icon"] = "Red_Bed";
+        p["lastVersionId"] = manifest.VersionId; p["icon"] = LauncherArtwork.ProfileIcon;
         if (existing is null) p["created"] = DateTimeOffset.UtcNow.ToString("o");
         profiles[ProfileKey] = p;
         return System.Text.Encoding.UTF8.GetBytes(root.ToJsonString(ReleaseManifest.Json));

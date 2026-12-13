@@ -18,6 +18,11 @@ abstract class BedPlayerMixin {
     private void beddefense$respawn(ServerPlayer.RespawnConfig config,boolean message,CallbackInfo ci){
         if(!SpawnBedPrototype.allowedRespawn((ServerPlayer)(Object)this,config))ci.cancel();
     }
+    @Inject(method="stopSleepInBed",at=@At("HEAD"))
+    private void beddefense$recordRest(boolean skipTimer,boolean update,CallbackInfo ci){
+        ServerPlayer player=(ServerPlayer)(Object)this;
+        if(player.isSleeping()&&player.getSleepTimer()>=100)HorrorManager.rested(player);
+    }
     @Inject(method="startSleeping",at=@At("HEAD"),cancellable=true)
     private void beddefense$sleep(BlockPos pos,CallbackInfoReturnable<Boolean> cir){
         ServerPlayer self=(ServerPlayer)(Object)this;ServerLevel level=(ServerLevel)self.level();ServerLevel overworld=level.getServer().overworld();

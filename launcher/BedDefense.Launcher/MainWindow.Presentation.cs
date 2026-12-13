@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using BedDefense.Core;
 
 namespace BedDefense.Launcher;
@@ -51,11 +53,32 @@ public partial class MainWindow
         Grid.SetRow(ErrorCard, 0);
         ReleaseCard.Margin = new Thickness(0, narrow ? 16 : 0, 0, 0);
         AppLayout.Margin = new Thickness(narrow ? 16 : 24, 18, narrow ? 16 : 24, 16);
-        HeroFrame.Height = narrow ? 112 : 160;
+        HeroFrame.Height = narrow ? 120 : 166;
     }
+    private void UpdateStoneTexture(Installation install)
+    {
+        StoneTexture.Background = null;
+        var bytes = LauncherArtwork.ReadLocalStone(install.Root, install.MinecraftVersion);
+        if (bytes is null) return;
+        try
+        {
+            using var stream = new System.IO.MemoryStream(bytes, writable: false);
+            var bitmap = BitmapFrame.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+            var brush = new ImageBrush(bitmap)
+            {
+                TileMode = TileMode.Tile, ViewportUnits = BrushMappingMode.Absolute,
+                Viewport = new Rect(0, 0, 40, 40), Stretch = Stretch.Fill
+            };
+            brush.Freeze();
+            StoneTexture.Background = brush;
+        }
+        catch (Exception error) when (error is System.IO.IOException or NotSupportedException or ArgumentException) {}
+    }
+
     private void ResetQueryPresentation()
     {
         launchPrimary = false;
+        StoneTexture.Background = null;
         InstallButton.Content = "설치";
         InstalledText.Text = "○ 환경 확인 중";
         CurrentText.Text = "확인 중"; CurrentBuildText.Text = "";

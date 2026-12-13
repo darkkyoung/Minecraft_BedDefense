@@ -34,6 +34,9 @@ public final class BedDefense implements ModInitializer {
     public void onInitialize() {
         // Register the custom one-block recovery beacon before any world loads.
         RecoveryBeaconRegistry.init();
+        HorrorRegistry.init();
+        PayloadTypeRegistry.clientboundPlay().register(com.darkkyoung.beddefense.network.HorrorPayload.TYPE,
+            com.darkkyoung.beddefense.network.HorrorPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ClockSyncPayload.TYPE, ClockSyncPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(BedStatusPayload.TYPE, BedStatusPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(HudControlPayload.TYPE, HudControlPayload.CODEC);
@@ -49,6 +52,7 @@ public final class BedDefense implements ModInitializer {
         ServerEntityEvents.ENTITY_LOAD.register(RaidManager::onLoad);
         ServerEntityEvents.ENTITY_LOAD.register(SpawnBedGlow::onLoad);
         ServerEntityEvents.ENTITY_UNLOAD.register((entity,level)->{
+            SleeplessMob.releaseTracked(entity,level);
             if(entity.getRemovalReason()!=null&&entity.getRemovalReason().shouldDestroy()){
                 RaidManager.onMobDeath(entity,level.getServer());
                 // EnderDragon overrides kill without LivingEntity.die; retain an authoritative kill path.
@@ -59,7 +63,7 @@ public final class BedDefense implements ModInitializer {
             else SiegeController.clear(entity.getUUID());
         });
         ChallengeLifecycle.init();
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server->RaidManager.reset());
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server->{RaidManager.reset();SleeplessMob.resetGrips();});
         SpawnBedPrototype.init();
         ChallengeMenu.init();
 
@@ -102,6 +106,7 @@ public final class BedDefense implements ModInitializer {
                         .then(Commands.literal("status").executes(ctx -> {
                             ChallengeMenu.status(ctx.getSource().getPlayerOrException(),ctx.getSource().getServer()); return 1;
                         }))
+                        .then(Commands.literal("horrorfx").executes(ctx -> sendHud(ctx.getSource().getPlayerOrException(),2)))
                         .then(Commands.literal("hud").executes(ctx -> sendHud(ctx.getSource().getPlayerOrException(),0)))
                         .then(Commands.literal("debug")
                                 .requires(Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS))
@@ -159,7 +164,7 @@ public final class BedDefense implements ModInitializer {
             ChallengeData challenge = ChallengeData.get(server.overworld());
             long elapsed = challenge.elapsedTicks(server.overworld().getGameTime());
             long day = challenge.day(overworldTime);
-            ClockSyncPayload payload = new ClockSyncPayload(overworldTime, elapsed, day, challenge.outcome());
+            ClockSyncPayload payload = new ClockSyncPayload(overworldTime, elapsed, day, challenge.outcome(), HorrorManager.raidStart(challenge.sleeplessHorror()));
             RaidStateData raid=RaidStateData.get(server.overworld());
             RaidStatusPayload raidPayload=new RaidStatusPayload(
                 raid.remaining()>0?Math.max(1,(int)raid.activeDay()):0,

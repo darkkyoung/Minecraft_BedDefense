@@ -121,6 +121,35 @@ public class ClientHudGameTest implements FabricClientGameTest {
             });
             context.waitFor(mc->"살아남으세요".equals(title(mc)));
             context.takeScreenshot("r2-only-raid-broke-bed-warning");
+
+            // Actual client registry + entity rendering + short self-expiring FX packet.
+            // The separate server GameTest covers movement and damage authority.
+            context.runOnClient(mc->mc.gui.hud.clearTitles());
+            int[] shotEntity = new int[1];
+            world.getServer().runOnServer(server->{
+                var level=server.overworld();
+                var player=server.getPlayerList().getPlayers().getFirst();
+                var mob=HorrorRegistry.TALL_ONE.create(level,net.minecraft.world.entity.EntitySpawnReason.EVENT);
+                if (mob == null) throw new AssertionError("Horror entity not registered");
+                var facing=player.getDirection();
+                mob.setPos(player.getX()+facing.getStepX()*2.2,player.getY(),player.getZ()+facing.getStepZ()*2.2);
+                mob.setNoAi(true);
+                mob.setNoGravity(true);
+                if (!level.addFreshEntity(mob)) throw new AssertionError("Could not add client renderer fixture");
+                shotEntity[0]=mob.getId();
+                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,mob,
+                    net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES);
+            });
+            context.waitFor(mc->mc.level.getEntity(shotEntity[0]) instanceof SleeplessMob);
+            context.waitTicks(6);
+            context.takeScreenshot("alpha16-threshold-stalker");
+            world.getServer().runOnServer(server->HorrorManager.effect(server.getPlayerList().getPlayers().getFirst(),
+                com.darkkyoung.beddefense.network.HorrorPayload.GRIP,shotEntity[0],60));
+            context.waitFor(mc->com.darkkyoung.beddefense.client.HorrorCues.movementLocked());
+            context.takeScreenshot("alpha16-grip-closeup");
+            world.getServer().runOnServer(server->HorrorManager.effect(server.getPlayerList().getPlayers().getFirst(),
+                com.darkkyoung.beddefense.network.HorrorPayload.CLEAR,shotEntity[0],0));
+            context.waitFor(mc->!com.darkkyoung.beddefense.client.HorrorCues.movementLocked());
         }
     }
     private static String title(net.minecraft.client.Minecraft mc){

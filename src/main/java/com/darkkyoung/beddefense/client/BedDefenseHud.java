@@ -40,7 +40,7 @@ public final class BedDefenseHud {
     private static long lastVisualTick = -1L;
 
     // Shared nightly threshold; all scheduling and settlement are server-authoritative.
-    private static final long BEDTIME_TICK = com.darkkyoung.beddefense.RaidManager.BEDTIME_TICK;
+    private static long raidStart = com.darkkyoung.beddefense.RaidManager.BEDTIME_TICK;
     private static final long WARNING_DURATION_TICKS = 20L * 60L;
 
     private enum Preview { OFF, PLACED, UNPLACED, DESTROYED }
@@ -66,7 +66,7 @@ public final class BedDefenseHud {
 
     private BedDefenseHud() {}
 
-    static void acceptServerTime(long dayTime, long challengeElapsedTicks, long challengeDay, int result) {
+    static void acceptServerTime(long dayTime, long challengeElapsedTicks, long challengeDay, int result, int start) {
         Minecraft mc = Minecraft.getInstance();
         // Use the same client-world tick reference in the packet callback and rendering.
         receivedAtClientTick = mc.level != null ? mc.level.getGameTime() : 0L;
@@ -74,6 +74,7 @@ public final class BedDefenseHud {
         serverElapsedTime = challengeElapsedTicks;
         serverChallengeDay = challengeDay;
         outcome=result;
+        raidStart=Math.clamp(start, 1, 23999);
         synced = true;
     }
 
@@ -211,7 +212,7 @@ public final class BedDefenseHud {
 
         long toRaid = ticksUntilBedtime(dayTime);
         if (outcome==1 && toRaid > 0L && toRaid <= WARNING_DURATION_TICKS) {
-            String warning = "레이드까지 " + formatWarning(toRaid) + "초...";
+            String warning = (raidStart > com.darkkyoung.beddefense.RaidManager.BEDTIME_TICK ? "밤 이벤트까지 " : "레이드까지 ") + formatWarning(toRaid) + "초...";
             drawCentered(graphics, font, warning, screenWidth, 64, RAID_ORANGE);
         }
 
@@ -235,7 +236,7 @@ public final class BedDefenseHud {
             return Long.MAX_VALUE;
         }
         long time = Math.floorMod(dayTime, 24000L);
-        return time < BEDTIME_TICK ? BEDTIME_TICK - time : 24000L - time + BEDTIME_TICK;
+        return time < raidStart ? raidStart - time : 24000L - time + raidStart;
     }
 
     private static String formatWarning(long ticks) {

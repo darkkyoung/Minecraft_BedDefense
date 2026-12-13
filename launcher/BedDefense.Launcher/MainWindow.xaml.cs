@@ -107,6 +107,7 @@ public partial class MainWindow : Window
     {
         var installation = SelectedInstallation();
         InstanceText.Text = installation.Instance;
+        UpdateStoneTexture(installation);
         ProfileHint.Text = ExistingMode ? "프로필 정보는 유지합니다. 같은 게임 폴더를 공유하는 프로필에도 모드가 적용됩니다. Loader/API 누락·충돌 시 설치를 보류합니다." : $"별도의 {installation.ProfileName} 프로필과 게임 폴더를 생성합니다.";
         var installed = installation.Installed();
         var manual = installed is null && installation.IsExisting && File.Exists(installation.BedDefenseTarget)
