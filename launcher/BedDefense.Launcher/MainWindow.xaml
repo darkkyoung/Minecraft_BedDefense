@@ -36,10 +36,7 @@
           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <Border x:Name="EnvironmentCard" Grid.Row="1" Style="{StaticResource Card}" VerticalAlignment="Top">
             <StackPanel>
-              <Grid Margin="0,0,0,12">
-                <TextBlock Text="01  게임 환경" FontSize="17" FontWeight="SemiBold"/>
-
-              </Grid>
+              <TextBlock Text="01  게임 환경" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12"/>
               <ComboBox x:Name="ModeBox" SelectedIndex="1" SelectionChanged="Selection_Changed" AutomationProperties.Name="설치 방식" MinHeight="40">
                 <ComboBoxItem Content="기존 Fabric에 설치"/><ComboBoxItem Content="처음 사용자 권장"/>
               </ComboBox>
@@ -50,13 +47,13 @@
               <ComboBox x:Name="GameBox" Visibility="Collapsed" SelectionChanged="Selection_Changed" AutomationProperties.Name="Minecraft 버전"/>
               <Expander x:Name="EnvironmentDetails" Header="설치 경로 및 환경 설정">
                 <StackPanel>
-              <TextBlock Text="설치 폴더" Style="{StaticResource Label}" Margin="0,12,0,4"/>
-              <Grid>
-                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <TextBlock x:Name="InstanceText" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                <Button Grid.Column="1" Content="복사" Click="CopyPath_Click" Margin="8,0,0,0" Padding="10,6" MinHeight="32" AutomationProperties.Name="전체 게임 경로 복사"/>
-              </Grid>
-                  <TextBlock x:Name="ProfileHint" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,0,0,10"/>
+                  <TextBlock Text="설치 폴더" Style="{StaticResource Label}" Margin="0,12,0,4"/>
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBlock x:Name="InstanceText" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                    <Button Grid.Column="1" Content="복사" Click="CopyPath_Click" Margin="8,0,0,0" Padding="10,6" MinHeight="32" AutomationProperties.Name="전체 게임 경로 복사"/>
+                  </Grid>
+                  <TextBlock x:Name="ProfileHint" Foreground="{DynamicResource Muted}" FontSize="12" Margin="0,6,0,10"/>
                   <TextBlock x:Name="FabricText" Text="선택한 환경의 호환성을 확인합니다." FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,0,0,10"/>
                   <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

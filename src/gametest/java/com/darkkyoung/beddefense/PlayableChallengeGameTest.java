@@ -404,13 +404,14 @@ public class PlayableChallengeGameTest {
                 h.assertTrue(!RecoveryStateData.get(world).canRecover(player.getUUID()),"recovery count must be exhausted after two repairs");
                 player.closeContainer();
                 world.getServer().getPlayerList().remove(player);
-                testSleeplessFight(h);
+                h.succeed();
             });
         });
     }
 
-    /** Run after the other world-global checks to avoid sharing a running horror challenge with them. */
-    private void testSleeplessFight(GameTestHelper h) {
+    /** Separate test environment avoids concurrent writes to Overworld challenge data. */
+    @GameTest(environment="beddefense-gametest:sleepless", maxTicks=110, dimension="minecraft:overworld")
+    public void sleeplessNightReplacesRaidAndStalkerCanGrab(GameTestHelper h) {
         ServerLevel world = h.getLevel();
         var server = world.getServer();
         var state = new RaidStateData();
@@ -423,9 +424,14 @@ public class PlayableChallengeGameTest {
         ServerPlayer target = survivalPlayer(world);
         target.setGameMode(GameType.SURVIVAL);
         challenge.join(target.getUUID());
-        BlockPos pos = h.absolutePos(new BlockPos(262,2,270));
+        BlockPos pos = h.absolutePos(new BlockPos(2,2,2));
+        for (int x=-3;x<=3;x++) for (int z=-3;z<=3;z++) {
+            world.setBlock(pos.offset(x,-1,z),Blocks.STONE.defaultBlockState(),3);
+            for (int y=0;y<3;y++) world.setBlock(pos.offset(x,y,z),Blocks.AIR.defaultBlockState(),3);
+        }
         target.teleportTo(world,pos.getX()+.5,pos.getY(),pos.getZ()+.5,Set.of(),0,0,false);
         acknowledgeLoaded(target);
+        target.setOnGround(true); // Embedded fixture does not send grounded movement packets.
         for (int day = 1; day <= 2; day++) state.horror().evaluate(target.getUUID(), day);
         h.assertTrue(HorrorManager.decide(server,challenge,state,3) && state.horror().targets(target.getUUID(),3),
                 "third sleepless night chooses actual horror instead of a regular raid");
@@ -442,16 +448,26 @@ public class PlayableChallengeGameTest {
         h.assertTrue(world.addFreshEntity(stalker) && !RaidManager.isTrackedRaider(stalker),
                 "the stalking entity exists outside the normal raid ledger");
         var started = new boolean[]{false};
-        for (int i=1;i<=52;i++) h.runAfterDelay(i,()->started[0]|=SleeplessMob.locksMovement(target));
-        h.runAfterDelay(55,()->{
-            h.assertTrue(started[0] && !SleeplessMob.locksMovement(target), "stalker grip starts and releases on the actual server");
-            h.assertTrue(target.getHealth()<20 && target.isAlive(), "the hit deals real, survivable health damage");
+        for (int i=1;i<=68;i++) h.runAfterDelay(i,()->{
+            target.setOnGround(true);
+            started[0]|=SleeplessMob.locksMovement(target);
+        });
+        var observations = new boolean[2];
+        h.runAfterDelay(70,()->{
+            observations[0] = started[0] && !SleeplessMob.locksMovement(target);
+            observations[1] = target.getHealth()<20 && target.isAlive();
             RaidManager.run(server,"time of minecraft:overworld set 23000");
         });
-        h.runAfterDelay(60,()->{
-            h.assertTrue(stalker.isRemoved() && state.horror().wave==0 && state.remaining()==0,
-                    "sunrise retires the encounter without charging the bed");
+        h.runAfterDelay(75,()->{
+            boolean dawn = stalker.isRemoved() && state.horror().wave==0 && state.remaining()==0;
+            String diagnostics = " (ticks="+stalker.tickCount+", ground="+target.onGround()+", distance="+stalker.distanceTo(target)
+                +", health="+target.getHealth()+", grabbed="+started[0]+")";
             server.getPlayerList().remove(target);
+            world.getDataStorage().set(ChallengeData.TYPE, new ChallengeData());
+            world.getDataStorage().set(RaidStateData.TYPE, new RaidStateData());
+            h.assertTrue(observations[0], "stalker grip starts and releases on the actual server" + diagnostics);
+            h.assertTrue(observations[1], "the hit deals real, survivable health damage" + diagnostics);
+            h.assertTrue(dawn, "sunrise retires the encounter without charging the bed");
             h.succeed();
         });
     }

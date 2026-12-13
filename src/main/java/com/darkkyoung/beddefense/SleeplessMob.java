@@ -74,10 +74,11 @@ public final class SleeplessMob extends Monster {
             target.setDeltaMovement(0, Math.min(0, target.getDeltaMovement().y), 0);
             getNavigation().stop();
             if (--grip == 0) {
-                release(level, true);
                 float health = target.getHealth();
                 target.hurtServer(level, damageSources().mobAttack(this), 8);
-                if (target.getHealth() < health && target.isAlive()) aftershock = 24;
+                boolean wounded = target.getHealth() < health;
+                release(level, wounded);
+                if (wounded && target.isAlive()) aftershock = 24;
             }
             return;
         }

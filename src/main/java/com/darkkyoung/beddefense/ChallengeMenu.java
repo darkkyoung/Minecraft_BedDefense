@@ -86,7 +86,7 @@ public final class ChallengeMenu {
                 Component.literal(""),
                 Component.literal("§e목표: §f100일 안에 엔더 드래곤을 처치하세요."),
                 Component.literal("§7첫 번째로 지정한 침대만 리스폰 지점으로 사용할 수 있습니다."),
-                Component.literal("§7레이드는 침대 유무와 관계없이 매일 밤 등장합니다."),
+                Component.literal("§7밤에는 레이드가 옵니다. 사흘 연속 잠들지 않으면 다른 무언가가 찾아옵니다."),
                 Component.literal("§7침대가 없거나 파괴된 상태에서 사망하면 챌린지에서 탈락합니다."),
                 Component.literal(""),
                 button("   [게임 시작]", ChatFormatting.GREEN,
@@ -124,6 +124,7 @@ public final class ChallengeMenu {
         RaidManager.run(server,"execute as @a at @s run playsound minecraft:entity.player.levelup master @s ~ ~ ~ 1 1");
         server.getPlayerList().broadcastSystemMessage(
                 Component.literal("§a§l[베드 디펜스] §f챌린지 시작! §7(1일차 · 00:00:00)"), false);
+        if (data.sleeplessHorror()) server.getPlayerList().broadcastSystemMessage(Component.translatable("beddefense.horror.rules"), false);
         return true;
     }
 

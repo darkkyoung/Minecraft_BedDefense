@@ -30,13 +30,14 @@ public final class HorrorManager {
 
     static boolean decide(MinecraftServer server, ChallengeData challenge, RaidStateData state, int day) {
         List<UUID> prey = new ArrayList<>();
+        long time = Math.floorMod(ChallengeMenu.overworldClock(server), 24000);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (!eligible(player, challenge)) continue;
             if (player.isSleeping()) {
                 // A player who got into bed just before the cutoff deserves the full sleep interval.
                 // This delays the whole nightly decision, but never more than vanilla's 100 ticks.
-                if (player.getSleepTimer() < 100 && Math.floorMod(ChallengeMenu.overworldClock(server), 24000) < HorrorNight.DECISION_TICK + 100) return true;
-                rested(player);
+                if (player.getSleepTimer() >= 100) rested(player);
+                else if (time < HorrorNight.DECISION_TICK + 100) return true;
             }
         }
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -88,7 +89,8 @@ public final class HorrorManager {
     }
 
     public static void rested(ServerPlayer player) {
-        if (!(player.level() instanceof ServerLevel world) || !world.dimension().equals(Level.OVERWORLD)) return;
+        if (!player.isSleeping() || player.getSleepTimer() < 100
+                || !(player.level() instanceof ServerLevel world) || !world.dimension().equals(Level.OVERWORLD)) return;
         var server = world.getServer();
         var challenge = ChallengeData.get(world);
         if (!challenge.running() || !challenge.sleeplessHorror() || !eligible(player, challenge)) return;
