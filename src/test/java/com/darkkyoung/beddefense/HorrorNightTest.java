@@ -8,17 +8,45 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HorrorNightTest {
-    @Test void twoDistinctVisitorsPerNightAndAllFourAcrossTwoNights() {
-        var kinds=java.util.EnumSet.noneOf(HorrorKind.class);
-        for (int day=3;day<=6;day++) {
-            var first=HorrorKind.visitor(day,1);
-            var second=HorrorKind.visitor(day,2);
-            assertNotEquals(first,second);
-            if(day<=4){kinds.add(first);kinds.add(second);}
-            assertEquals(first,HorrorKind.visitor(day+4,1));
-            assertEquals(second,HorrorKind.visitor(day+4,2));
+    @Test void oneVisitorWithNoConsecutiveRepeat(){
+        for(int i=0;i<4;i++)assertEquals(HorrorKind.values()[i],HorrorNight.choose(i+3,-1,0));
+        for(int prev=0;prev<4;prev++){
+            var seen=java.util.EnumSet.noneOf(HorrorKind.class);
+            for(int roll=0;roll<12;roll++){
+                var kind=HorrorNight.choose(7,prev,roll);
+                assertNotEquals(HorrorKind.values()[prev],kind);
+                seen.add(kind);
+            }
+            assertEquals(3,seen.size());
         }
-        assertEquals(java.util.EnumSet.allOf(HorrorKind.class),kinds);
+        var night=new HorrorNight();
+        UUID a=UUID.randomUUID(),b=UUID.randomUUID();
+        for(int day=1;day<=3;day++){night.evaluate(a,day);night.evaluate(b,day);}
+        night.start(3,List.of(a,b));
+        assertEquals(HorrorKind.WATCHER,night.visitor());
+        assertTrue(night.spawnAt()>=HorrorNight.DECISION_TICK+HorrorNight.MIN_DELAY);
+        assertTrue(night.spawnAt()<=HorrorNight.DECISION_TICK+HorrorNight.MAX_DELAY);
+        assertFalse(night.ready(a,3,night.spawnAt()-1));
+        assertTrue(night.ready(a,3,night.spawnAt()));
+        assertFalse(night.needs(a,3,2));
+        night.spawned(a,1);
+        assertFalse(night.ready(a,3,night.spawnAt()+400));
+        assertTrue(night.complete(a,3,HorrorKind.WATCHER));
+        assertFalse(night.targets(a,3));
+        assertTrue(night.targets(b,3));
+        assertEquals(3,night.wave);
+        night.end();
+        night.evaluate(a,4);night.start(4,List.of(a));
+        assertEquals(HorrorKind.CRAWLER,night.visitor());
+    }
+    @Test void legacySecondSlotCannotSpawnAnother(){
+        UUID a=UUID.randomUUID();
+        JsonObject old=new JsonObject();old.addProperty("wave",3);
+        old.add("sleep",new JsonObject());
+        JsonObject prey=new JsonObject();prey.addProperty(a.toString(),2);old.add("prey",prey);
+        var night=HorrorNight.CODEC.parse(JsonOps.INSTANCE,old).getOrThrow();
+        assertFalse(night.needs(a,3,1));
+        assertFalse(night.needs(a,3,2));
     }
     @Test void thirdConsecutiveNightAndNoDoubleCount() {
         UUID player = UUID.randomUUID(), teammate = UUID.randomUUID();
@@ -58,7 +86,9 @@ class HorrorNightTest {
         assertEquals(3, loaded.lastRaidDay());
         assertFalse(loaded.active());
         assertFalse(loaded.horror().needs(player, 3, 1));
-        assertTrue(loaded.horror().needs(player, 3, 2));
+        assertFalse(loaded.horror().needs(player, 3, 2));
+        assertEquals(data.horror().visitor(),loaded.horror().visitor());
+        assertEquals(data.horror().spawnAt(),loaded.horror().spawnAt());
         assertEquals(0, loaded.remaining());
         assertTrue(loaded.settleMorning().isEmpty());
         assertThrows(IllegalStateException.class, () -> loaded.launch(3, List.of()));

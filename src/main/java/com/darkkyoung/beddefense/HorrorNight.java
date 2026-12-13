@@ -34,16 +34,24 @@ final class HorrorNight {
         Codec.INT.fieldOf("wave").forGetter(s -> s.wave),
         Codec.unboundedMap(Codec.STRING, Sleep.CODEC).fieldOf("sleep").forGetter(s -> Map.copyOf(s.sleep)),
         Codec.unboundedMap(Codec.STRING, Codec.INT).fieldOf("prey").forGetter(s -> Map.copyOf(s.prey)),
-        Codec.INT.optionalFieldOf("decided_day",0).forGetter(s -> s.decidedDay)
+        Codec.INT.optionalFieldOf("decided_day",0).forGetter(s -> s.decidedDay),
+        Codec.INT.optionalFieldOf("visitor",-1).forGetter(s -> s.visitor),
+        Codec.INT.optionalFieldOf("last_visitor",-1).forGetter(s -> s.lastVisitor),
+        Codec.INT.optionalFieldOf("spawn_at",DECISION_TICK).forGetter(s -> s.spawnAt)
     ).apply(i, HorrorNight::new));
 
     int wave;
     int decidedDay;
+    private int visitor, lastVisitor, spawnAt;
+    static final int MIN_DELAY=400, MAX_DELAY=2400;
     private final Map<String, Sleep> sleep;
     private final Map<String, Integer> prey;
 
-    HorrorNight() { this(0, Map.of(), Map.of(),0); }
-    private HorrorNight(int wave, Map<String, Sleep> sleep, Map<String, Integer> prey,int decidedDay) {
+    HorrorNight() { this(0, Map.of(), Map.of(),0,-1,-1,DECISION_TICK); }
+    private HorrorNight(int wave, Map<String, Sleep> sleep, Map<String, Integer> prey,int decidedDay,int visitor,int lastVisitor,int spawnAt) {
+        this.visitor=validVisitor(visitor)?visitor:-1;
+        this.lastVisitor=validVisitor(lastVisitor)?lastVisitor:-1;
+        this.spawnAt=Math.clamp(spawnAt,DECISION_TICK,DECISION_TICK+MAX_DELAY);
         this.decidedDay=decidedDay;
         this.wave = wave;
         this.sleep = new HashMap<>(sleep);
@@ -62,15 +70,37 @@ final class HorrorNight {
         if (wave == day) prey.remove(key);
         return true;
     }
+    private static boolean validVisitor(int index){return index>=0&&index<HorrorKind.values().length;}
+    static HorrorKind choose(int streak,int previous,int roll){
+        int preferred=streak-THRESHOLD;
+        if(validVisitor(preferred)&&preferred!=previous)return HorrorKind.values()[preferred];
+        int count=HorrorKind.values().length-(validVisitor(previous)?1:0);
+        int index=Math.floorMod(roll,count);
+        if(validVisitor(previous)&&index>=previous)index++;
+        return HorrorKind.values()[index];
+    }
     void start(int day, Iterable<UUID> players) {
         prey.clear();
         players.forEach(player -> prey.put(player.toString(), 0));
-        wave = day;
+        int streak=prey.keySet().stream().mapToInt(k->sleep.getOrDefault(k,Sleep.EMPTY).streak()).max().orElse(THRESHOLD);
+        var random=java.util.concurrent.ThreadLocalRandom.current();
+        visitor=choose(streak,lastVisitor,random.nextInt(12)).ordinal();
+        lastVisitor=visitor;
+        spawnAt=DECISION_TICK+random.nextInt(MIN_DELAY,MAX_DELAY+1);
+        wave=day;
+    }
+    HorrorKind visitor(){return validVisitor(visitor)?HorrorKind.values()[visitor]:HorrorKind.legacyVisitor(wave,1);}
+    int spawnAt(){return spawnAt;}
+    boolean ready(UUID player,int day,long time){return time>=spawnAt&&needs(player,day,1);}
+    boolean complete(UUID player,int day,HorrorKind kind){
+        // Old mid-night saves can contain two already spawned mobs; don't invalidate their other encounter.
+        return validVisitor(visitor)&&visitor()==kind&&targets(player,day)&&!needs(player,day,1)
+            &&prey.remove(player.toString())!=null;
     }
     boolean targets(UUID player, int day) { return wave == day && prey.containsKey(player.toString()); }
     boolean needs(UUID player, int day, int slot) {
-        return targets(player, day) && (prey.get(player.toString()) & slot) == 0;
+        return slot==1 && targets(player,day) && prey.get(player.toString())==0;
     }
     void spawned(UUID player, int slot) { prey.computeIfPresent(player.toString(), (key, mask) -> mask | slot); }
-    void end() { wave = 0; prey.clear(); }
+    void end() { wave=0; prey.clear(); visitor=-1; spawnAt=DECISION_TICK; }
 }

@@ -81,11 +81,10 @@ public final class HorrorManager {
             ServerPlayer player = players.get((start + i) % players.size());
             if (player.level() != world || player.isSleeping() || !eligible(player, challenge)) continue;
             UUID id = player.getUUID();
-            int slot = horror.needs(id, day, 1) ? 1 : time >= HorrorNight.DECISION_TICK + 400 && horror.needs(id, day, 2) ? 2 : 0;
-            if (slot == 0) continue;
+            if (!horror.ready(id,day,time)) continue;
             attempts -= 4;
-            if (spawn(world, player, day, HorrorRegistry.type(HorrorKind.visitor(day, slot)))) {
-                horror.spawned(id, slot);
+            if (spawn(world, player, day, HorrorRegistry.type(horror.visitor()))) {
+                horror.spawned(id, 1);
                 state.setDirty();
             }
         }

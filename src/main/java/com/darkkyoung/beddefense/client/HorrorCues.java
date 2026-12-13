@@ -17,7 +17,7 @@ public final class HorrorCues {
     private static int effect, entityId, ticks, initial;
     private static net.minecraft.client.multiplayer.ClientLevel level;
     public static final Identifier MONO = Identifier.fromNamespaceAndPath("beddefense","sleepless");
-    private static int pursuit;
+    private static int pursuit, pursuitEntity=-1;
     private static float pressure;
     private HorrorCues() {}
     private static Mode load() {
@@ -34,6 +34,7 @@ public final class HorrorCues {
         if (client.player == null || client.level == null) return;
         if (payload.phase() == HorrorPayload.PURSUIT) {
             pursuit = 22;
+            pursuitEntity=payload.entityId();
             level = client.level;
             return;
         }
@@ -55,7 +56,10 @@ public final class HorrorCues {
             return;
         }
         if (pursuit > 0) pursuit--;
-        pressure = Math.clamp(pressure+(pursuit>0?.1f:-.055f),0,1);
+        float desired=0;
+        if(pursuit>0 && client.level.getEntity(pursuitEntity) instanceof SleeplessMob mob && mob.isAlive())
+            desired=Math.clamp((14f-mob.distanceTo(client.player))/10f,0,1);
+        pressure+=Math.clamp(desired-pressure,-.055f,.1f);
         if (ticks > 0 && --ticks == 0) effect = 0;
         if (movementLocked() && !(client.level.getEntity(entityId) instanceof SleeplessMob mob && mob.isAlive()))
             effect = ticks = 0;

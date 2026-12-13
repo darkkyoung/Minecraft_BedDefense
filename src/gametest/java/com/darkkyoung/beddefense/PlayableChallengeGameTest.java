@@ -455,12 +455,16 @@ public class PlayableChallengeGameTest {
                 "the same night cannot also spawn a regular raid");
         var stalker = HorrorRegistry.TALL_ONE.create(world,EntitySpawnReason.EVENT);
         var mimic = HorrorRegistry.MIMIC.create(world,EntitySpawnReason.EVENT);
-        h.assertTrue(stalker != null && mimic != null && mimic.getMaxHealth()==20 && stalker.getMaxHealth()==32,
+        h.assertTrue(stalker != null && mimic != null && mimic.getMaxHealth()==80 && stalker.getMaxHealth()==100,
                 "both custom entity registrations have their own attributes");
         stalker.assign(target.getUUID(),3);
         stalker.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+2.2);
         state.horror().spawned(target.getUUID(),1);
-        state.horror().spawned(target.getUUID(),2);
+        h.assertTrue(!state.horror().needs(target.getUUID(),3,2)&&!state.horror().needs(target.getUUID(),3,1),
+                "single slot consumed for the entire night");
+        h.assertTrue(stalker.getHealth()==100 && stalker.getEffect(MobEffects.RESISTANCE)!=null
+                && stalker.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)>=.9,
+                "real max health, resistance and knockback resistance");
         h.assertTrue(world.addFreshEntity(stalker) && !RaidManager.isTrackedRaider(stalker),
                 "the stalking entity exists outside the normal raid ledger");
         var started = new boolean[]{false};
@@ -475,7 +479,7 @@ public class PlayableChallengeGameTest {
             observations[0] = started[0] && !SleeplessMob.locksMovement(target);
             observations[1] = target.getHealth()<20 && target.isAlive();
         });
-        // Reuse this isolated world and victim. Reset health between attacks and keep the two saved slots occupied.
+        // Reuse this isolated world and victim. Reset health between isolated attack fixtures; production has only one slot.
         var visitors = new HorrorKind[]{HorrorKind.CRAWLER,HorrorKind.MIMIC,HorrorKind.INTRUDER};
         for (int j=0;j<visitors.length;j++) {
             HorrorKind kind=visitors[j];
@@ -489,6 +493,8 @@ public class PlayableChallengeGameTest {
                 target.setOnGround(true);
                 var mob=HorrorRegistry.type(kind).create(world,EntitySpawnReason.EVENT);
                 mob.assign(target.getUUID(),3);
+                h.assertTrue(mob.getHealth()==(kind==HorrorKind.CRAWLER?60:kind==HorrorKind.MIMIC?80:120)
+                    &&mob.getEffect(MobEffects.RESISTANCE)!=null,"real visitor health and resistance "+kind);
                 mob.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+2.1);
                 attacker[0]=mob;
                 h.assertTrue(world.addFreshEntity(mob),"spawn "+kind);
