@@ -37,7 +37,7 @@
           <Border x:Name="EnvironmentCard" Grid.Row="1" Style="{StaticResource Card}" VerticalAlignment="Top">
             <StackPanel>
               <TextBlock Text="01  게임 환경" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12"/>
-              <ComboBox x:Name="ModeBox" SelectedIndex="1" SelectionChanged="Selection_Changed" AutomationProperties.Name="설치 방식" MinHeight="40">
+              <ComboBox x:Name="ModeBox" SelectedIndex="0" SelectionChanged="Selection_Changed" AutomationProperties.Name="설치 방식" MinHeight="40">
                 <ComboBoxItem Content="기존 Fabric에 설치"/><ComboBoxItem Content="처음 사용자 권장"/>
               </ComboBox>
               <TextBlock x:Name="TargetLabel" Text="Fabric 프로필" Style="{StaticResource Label}" Margin="0,12,0,6"/>
