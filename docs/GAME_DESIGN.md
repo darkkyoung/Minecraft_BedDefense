@@ -114,3 +114,6 @@ Newly started 26.4 runs freeze a period (1/3/5/10 or manual=0); scheduled regula
 
 ## Alpha.18 override: custom period and horror motion
 New setup manual means custom automatic 1–100 day period with six delta buttons. Existing active period=0 saves retain command-triggered raids. AI phases are synced through entity tracked data; cosmetic rig and close-up changes do not alter attack damage, lock authority or saved sleep rules.
+
+## Alpha.20 override: single visitor
+A single saved kind per world night, at most one entity per eligible participant. Highest eligible sleep streak sets the preferred first four kinds; no repeat of last horror kind even across rest resets, then random excluding previous. Saved delay 400–2400 ticks after decision. Consumed slots never refill, actual death completes owner encounter without clearing nightly raid exclusion. Legacy mid-night saves with any occupied slot cannot spawn another; old loaded entities retire normally. Health 100/60/80/120 in enum order, Resistance I, knockback resistance .90/.65/.75/.95, movement .30/.36/.34/.31. Attack timing/damage unchanged.

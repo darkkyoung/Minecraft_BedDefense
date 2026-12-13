@@ -19,7 +19,7 @@ public enum HorrorKind {
         this.damage = damage;
     }
 
-    static HorrorKind visitor(int day, int slot) {
+    static HorrorKind legacyVisitor(int day, int slot) {
         int night = Math.floorMod(day - HorrorNight.THRESHOLD, 4);
         return switch (night) {
             case 0 -> slot == 1 ? WATCHER : CRAWLER;

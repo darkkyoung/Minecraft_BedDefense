@@ -43,7 +43,18 @@ public final class SleeplessMob extends Monster {
         if(phase!=observedPhase){observedPhase=phase;observedTick=tickCount;}
         return Math.max(0,tickCount-observedTick+partial);
     }
-    void assign(UUID player, int day) { owner = player; wave = day; setPersistenceRequired(); }
+    void assign(UUID player, int day) {
+        owner=player; wave=day; setPersistenceRequired();
+        setHealth(getMaxHealth());
+        addEffect(new net.minecraft.world.effect.MobEffectInstance(
+            net.minecraft.world.effect.MobEffects.RESISTANCE,-1,0,false,false,false));
+    }
+    void finishEncounter(ServerLevel level){
+        release(level,false);
+        if(owner==null)return;
+        var state=RaidStateData.get(level.getServer().overworld());
+        if(state.horror().complete(owner,wave,kind()))state.setDirty();
+    }
     public HorrorKind kind() {
         if (getType() == HorrorRegistry.TALL_ONE) return HorrorKind.WATCHER;
         if (getType() == HorrorRegistry.CRAWLER) return HorrorKind.CRAWLER;
@@ -177,6 +188,14 @@ public final class SleeplessMob extends Monster {
         boolean watched = sight && target.getLookAngle().dot(getEyePosition().subtract(target.getEyePosition()).normalize()) > .88;
         if (sight && range < 196 && tickCount % 16 == 0 && !locksMovement(target))
             HorrorManager.effect(target, HorrorPayload.PURSUIT, getId(), 22);
+        if (range<400 && tickCount%80==0 && !locksMovement(target)) {
+            playSound(switch(kind){
+                case WATCHER -> SoundEvents.WARDEN_HEARTBEAT;
+                case CRAWLER -> SoundEvents.SPIDER_AMBIENT;
+                case MIMIC -> SoundEvents.ENDERMAN_HURT;
+                case INTRUDER -> SoundEvents.SCULK_CLICKING;
+            }, .45f, .66f);
+        }
         if (kind == HorrorKind.MIMIC && !closing && tickCount % 20 == 0) {
             SoundEvents.WOOD.stepSound().ifPresent(sound -> playSound(sound, .9f, .92f));
             closing = watched || range < 72 || tickCount >= 160;
