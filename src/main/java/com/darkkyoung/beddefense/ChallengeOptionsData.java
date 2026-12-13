@@ -12,7 +12,8 @@ public final class ChallengeOptionsData extends SavedData {
     private static final Codec<ChallengeOptionsData> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("difficulty").forGetter(x -> x.difficulty),
             Codec.BOOL.fieldOf("reset_world_clock").forGetter(x -> x.resetWorldClock),
-            Codec.INT.fieldOf("raid_stride").forGetter(x -> x.raidStride)
+            Codec.INT.fieldOf("raid_stride").forGetter(x -> x.raidStride),
+            Codec.INT.optionalFieldOf("raid_period",1).forGetter(x -> x.raidPeriod)
     ).apply(i, ChallengeOptionsData::new));
     static final SavedDataType<ChallengeOptionsData> TYPE =
             new SavedDataType<>(Identifier.fromNamespaceAndPath("beddefense","challenge_options"),
@@ -21,11 +22,13 @@ public final class ChallengeOptionsData extends SavedData {
     private String difficulty;
     private boolean resetWorldClock;
     private int raidStride;
+    private int raidPeriod;
 
     private ChallengeOptionsData() {
-        this("보통", false, 1);
+        this("보통", false, 1, 1);
     }
-    private ChallengeOptionsData(String difficulty, boolean resetWorldClock, int raidStride) {
+    private ChallengeOptionsData(String difficulty, boolean resetWorldClock, int raidStride, int raidPeriod) {
+        this.raidPeriod = RaidSchedule.valid(raidPeriod) ? raidPeriod : 1;
         this.difficulty = difficulty;
         this.resetWorldClock = resetWorldClock;
         this.raidStride = Math.max(1, Math.min(100, raidStride));
@@ -39,6 +42,14 @@ public final class ChallengeOptionsData extends SavedData {
         this.raidStride = Math.max(1, Math.min(100, raidStride));
         setDirty();
     }
+    public void updatePeriod(String difficulty, boolean resetWorldClock, int raidPeriod) {
+        if (!RaidSchedule.valid(raidPeriod)) throw new IllegalArgumentException("Invalid raid period");
+        this.difficulty = difficulty;
+        this.resetWorldClock = resetWorldClock;
+        this.raidPeriod = raidPeriod;
+        setDirty();
+    }
+    public int raidPeriod() { return raidPeriod; }
     public String difficulty() { return difficulty; }
     public boolean resetWorldClock() { return resetWorldClock; }
     public int raidStride() { return raidStride; }

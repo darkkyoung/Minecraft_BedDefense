@@ -26,7 +26,8 @@ public final class ChallengeData extends SavedData {
         Codec.unboundedMap(Codec.STRING,Codec.INT).optionalFieldOf("participants",Map.of()).forGetter(d->Map.copyOf(d.players)),
         Codec.STRING.optionalFieldOf("result_reason","").forGetter(d->d.reason),
         Codec.INT.optionalFieldOf("raid_balance_profile",0).forGetter(d->d.raidProfile),
-        Codec.BOOL.optionalFieldOf("sleepless_horror",false).forGetter(d->d.sleeplessHorror)
+        Codec.BOOL.optionalFieldOf("sleepless_horror",false).forGetter(d->d.sleeplessHorror),
+        Codec.INT.optionalFieldOf("raid_period",-1).forGetter(d->d.raidPeriod)
     ).apply(i,ChallengeData::new));
     static final SavedDataType<ChallengeData> TYPE = new SavedDataType<>(
         Identifier.fromNamespaceAndPath("beddefense","challenge"),ChallengeData::new,CODEC,null);
@@ -35,9 +36,11 @@ public final class ChallengeData extends SavedData {
     private String reason;
     private int raidProfile;
     private boolean sleeplessHorror;
+    private int raidPeriod;
     private final Map<String,Integer> players;
-    public ChallengeData() {this(-1,-1,0,-1,1,Map.of(),"",PROFILE_LEGACY,false);}
-    private ChallengeData(long tick,long day,int result,long stopped,long last,Map<String,Integer> players,String reason,int raidProfile,boolean sleeplessHorror) {
+    public ChallengeData() {this(-1,-1,0,-1,1,Map.of(),"",PROFILE_LEGACY,false,-1);}
+    private ChallengeData(long tick,long day,int result,long stopped,long last,Map<String,Integer> players,String reason,int raidProfile,boolean sleeplessHorror,int raidPeriod) {
+        this.raidPeriod=RaidSchedule.valid(raidPeriod)?raidPeriod:-1;
         this.raidProfile=raidProfile;this.sleeplessHorror=sleeplessHorror;
         startGameTick=tick;startDayIndex=day;outcome=result==0&&tick>=0?RUNNING:result;
         stoppedElapsed=stopped;lastDay=last;this.players=new HashMap<>(players);this.reason=reason;
@@ -49,12 +52,13 @@ public final class ChallengeData extends SavedData {
     public boolean resetFinishedRun(){
         if(!canRestart())return false;
         startGameTick=-1;startDayIndex=-1;stoppedElapsed=-1;lastDay=1;
-        outcome=READY;reason="";raidProfile=PROFILE_LEGACY;sleeplessHorror=false;players.clear();setDirty();return true;
+        outcome=READY;reason="";raidProfile=PROFILE_LEGACY;sleeplessHorror=false;raidPeriod=-1;players.clear();setDirty();return true;
     }
     public boolean running(){return outcome==RUNNING;}
     public int outcome(){return outcome;}
     public String reason(){return reason;}
     public boolean sleeplessHorror(){return sleeplessHorror;}
+    public int raidPeriod(){return raidPeriod;}
     public int raidProfile(){return raidProfile;}
     public boolean hardRaidProfile(){return raidProfile==PROFILE_HARD||raidProfile==PROFILE_HARD_V2||raidProfile==PROFILE_HARD_264;}
     public boolean randomizedHardRaidProfile(){return raidProfile==PROFILE_HARD_V2||raidProfile==PROFILE_HARD_264;}
@@ -65,6 +69,10 @@ public final class ChallengeData extends SavedData {
         if(isStarted() || profile<PROFILE_LEGACY || profile>PROFILE_HARD_264)return false;
         startGameTick=tick;startDayIndex=Math.floorDiv(clock,24000);outcome=RUNNING;lastDay=1;
         raidProfile=profile;sleeplessHorror=deepFreezeProfile();setDirty();return true;
+    }
+    public boolean start(long tick,long clock,int profile,int period){
+        if(!RaidSchedule.valid(period)||!start(tick,clock,profile))return false;
+        raidPeriod=period;setDirty();return true;
     }
     public long elapsedTicks(long tick){return !isStarted()?-1:stoppedElapsed>=0?stoppedElapsed:Math.max(0,tick-startGameTick);}
     public long day(long clock){return !isStarted()?-1:running()?Math.max(lastDay,Math.floorDiv(clock,24000)-startDayIndex+1):lastDay;}

@@ -33,15 +33,18 @@ final class HorrorNight {
     static final Codec<HorrorNight> CODEC = RecordCodecBuilder.create(i -> i.group(
         Codec.INT.fieldOf("wave").forGetter(s -> s.wave),
         Codec.unboundedMap(Codec.STRING, Sleep.CODEC).fieldOf("sleep").forGetter(s -> Map.copyOf(s.sleep)),
-        Codec.unboundedMap(Codec.STRING, Codec.INT).fieldOf("prey").forGetter(s -> Map.copyOf(s.prey))
+        Codec.unboundedMap(Codec.STRING, Codec.INT).fieldOf("prey").forGetter(s -> Map.copyOf(s.prey)),
+        Codec.INT.optionalFieldOf("decided_day",0).forGetter(s -> s.decidedDay)
     ).apply(i, HorrorNight::new));
 
     int wave;
+    int decidedDay;
     private final Map<String, Sleep> sleep;
     private final Map<String, Integer> prey;
 
-    HorrorNight() { this(0, Map.of(), Map.of()); }
-    private HorrorNight(int wave, Map<String, Sleep> sleep, Map<String, Integer> prey) {
+    HorrorNight() { this(0, Map.of(), Map.of(),0); }
+    private HorrorNight(int wave, Map<String, Sleep> sleep, Map<String, Integer> prey,int decidedDay) {
+        this.decidedDay=decidedDay;
         this.wave = wave;
         this.sleep = new HashMap<>(sleep);
         this.prey = new HashMap<>(prey);

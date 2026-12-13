@@ -17,7 +17,7 @@ import net.minecraft.world.level.GameType;
 
 /**
  * Recreates the AllBlocks master settings pattern without sharing code or state.
- * Daily raids always occur; this setting advances the day-by-day *roster* faster.
+ * New runs choose the actual ordinary raid frequency; older runs retain their saved roster stride.
  * Settings persist separately from the run lifecycle and are immutable once started.
  */
 public final class ChallengeSetupWizard {
@@ -32,8 +32,7 @@ public final class ChallengeSetupWizard {
         final UUID owner;
         String difficulty = "보통";
         boolean resetTime = false;
-        int raidStride = 1;
-        boolean manual = false;
+        int raidPeriod = 1;
         int countdown = -1;
         int lastSecond = -1;
         final Map<UUID, GameType> previousGameModes = new HashMap<>();
@@ -61,7 +60,7 @@ public final class ChallengeSetupWizard {
         if (previous != null) restoreGameModes(server,previous);
         Session session = new Session(player.getUUID());
         ChallengeOptionsData saved=ChallengeOptionsData.get(server.overworld());
-        session.difficulty=saved.difficulty();session.resetTime=saved.resetWorldClock();session.raidStride=saved.raidStride();
+        session.difficulty=saved.difficulty();session.resetTime=saved.resetWorldClock();session.raidPeriod=saved.raidPeriod();
         SESSIONS.put(server, session);
         show(player, session);
         return true;
@@ -85,28 +84,14 @@ public final class ChallengeSetupWizard {
     }
     public static boolean setInterval(MinecraftServer server, ServerPlayer player, int interval) {
         Session s = controlled(server, player);
-        if (s == null || !(interval == 1 || interval == 2 || interval == 3 || interval == 5)) return false;
-        s.raidStride = interval;
-        s.manual = false;
+        if (s == null || !RaidSchedule.valid(interval)) return false;
+        s.raidPeriod = interval;
         persist(server,s);
         show(player,s);
         return true;
     }
     public static boolean manual(MinecraftServer server, ServerPlayer player) {
-        Session s = controlled(server, player);
-        if (s == null) return false;
-        s.manual = true;
-        persist(server,s);
-        show(player,s);
-        return true;
-    }
-    public static boolean adjust(MinecraftServer server, ServerPlayer player, int delta) {
-        Session s = controlled(server, player);
-        if (s == null || !s.manual) return false;
-        s.raidStride = Math.max(1, Math.min(100, s.raidStride + delta));
-        persist(server,s);
-        show(player,s);
-        return true;
+        return setInterval(server,player,0);
     }
     public static boolean cancel(MinecraftServer server, ServerPlayer player) {
         Session s = controlled(server,player);
@@ -176,7 +161,7 @@ public final class ChallengeSetupWizard {
                     return;
                 }
             }
-            ChallengeOptionsData.get(server.overworld()).update(s.difficulty, s.resetTime, s.raidStride);
+            ChallengeOptionsData.get(server.overworld()).updatePeriod(s.difficulty, s.resetTime, s.raidPeriod);
             // startNow commits challenge state first, then clears inventory and switches to
             // Survival before displaying the "시작!" title. Failed starts restore prior modes.
             try {
@@ -245,7 +230,7 @@ public final class ChallengeSetupWizard {
     }
 
     private static void persist(MinecraftServer server,Session s) {
-        ChallengeOptionsData.get(server.overworld()).update(s.difficulty,s.resetTime,s.raidStride);
+        ChallengeOptionsData.get(server.overworld()).updatePeriod(s.difficulty,s.resetTime,s.raidPeriod);
     }
     private static Session controlled(MinecraftServer server, ServerPlayer player) {
         Session s=SESSIONS.get(server);
@@ -286,20 +271,13 @@ public final class ChallengeSetupWizard {
         player.sendSystemMessage(choice(" [현재 시간 유지] ","/beddefense setup time keep",!s.resetTime)
                 .append(choice("[1일차 아침으로 초기화]","/beddefense setup time reset",s.resetTime)));
         player.sendSystemMessage(Component.literal(" "));
-        player.sendSystemMessage(Component.literal("§f레이드 편성 진행: §e×"+s.raidStride+" §7(매일 레이드 1회)"));
-        player.sendSystemMessage(Component.literal("§7×2 선택 시 실제 1·2·3일차에 편성표 1·3·5일차가 적용됩니다."));
-        player.sendSystemMessage(choice(" [×1] ","/beddefense setup stride 1",!s.manual&&s.raidStride==1)
-                .append(choice("[×2] ","/beddefense setup stride 2",!s.manual&&s.raidStride==2))
-                .append(choice("[×3] ","/beddefense setup stride 3",!s.manual&&s.raidStride==3))
-                .append(choice("[×5] ","/beddefense setup stride 5",!s.manual&&s.raidStride==5))
-                .append(choice("[수동]","/beddefense setup manual",s.manual)));
-        if(s.manual){
-            player.sendSystemMessage(choice(" [-5] ","/beddefense setup adjust -5",false)
-                    .append(choice("[-1] ","/beddefense setup adjust -1",false))
-                    .append(Component.literal(" §e"+"×"+s.raidStride+" "))
-                    .append(choice("[+1] ","/beddefense setup adjust 1",false))
-                    .append(choice("[+5]","/beddefense setup adjust 5",false)));
-        }
+        player.sendSystemMessage(Component.literal("§f레이드 주기: §e"+RaidSchedule.label(s.raidPeriod)));
+        player.sendSystemMessage(choice(" [1일마다] ","/beddefense setup period 1",s.raidPeriod==1)
+                .append(choice("[3일마다] ","/beddefense setup period 3",s.raidPeriod==3))
+                .append(choice("[5일마다] ","/beddefense setup period 5",s.raidPeriod==5))
+                .append(choice("[10일마다] ","/beddefense setup period 10",s.raidPeriod==10))
+                .append(choice("[수동]","/beddefense setup manual",s.raidPeriod==0)));
+        if(s.raidPeriod==0)player.sendSystemMessage(Component.literal("§7밤에 /beddefense raid 로 시작합니다."));
         player.sendSystemMessage(Component.literal(" "));
         player.sendSystemMessage(confirmStartButton()
                 .append(choice("[취소]","/beddefense setup cancel",false)));

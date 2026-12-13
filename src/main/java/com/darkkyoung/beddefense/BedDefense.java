@@ -67,7 +67,13 @@ public final class BedDefense implements ModInitializer {
         SpawnBedPrototype.init();
         ChallengeMenu.init();
 
-        CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) ->
+        CommandRegistrationCallback.EVENT.register((dispatcher, context, selection) -> {
+                for(String alias:java.util.List.of("무적","invincible")){
+                    dispatcher.register(Commands.literal(alias)
+                        .requires(Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS))
+                        .executes(ctx -> TestPowers.enable(ctx.getSource().getPlayerOrException()))
+                        .then(Commands.literal("off").executes(ctx -> TestPowers.disable(ctx.getSource().getPlayerOrException()))));
+                }
                 dispatcher.register(Commands.literal("beddefense")
                         .executes(ctx -> {
                             ChallengeMenu.show(ctx.getSource().getPlayerOrException(),ctx.getSource().getServer());
@@ -89,20 +95,17 @@ public final class BedDefense implements ModInitializer {
                                                 bool(ChallengeSetupWizard.setTime(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException(),false))))
                                         .then(Commands.literal("reset").executes(ctx ->
                                                 bool(ChallengeSetupWizard.setTime(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException(),true)))))
-                                .then(Commands.literal("stride")
+                                .then(Commands.literal("period")
                                         .then(Commands.argument("days",IntegerArgument.integer(1,10)).executes(ctx ->
                                                 bool(ChallengeSetupWizard.setInterval(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException(),
                                                         IntegerArgument.getInteger(ctx,"days"))))))
                                 .then(Commands.literal("manual").executes(ctx ->
                                         bool(ChallengeSetupWizard.manual(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException()))))
-                                .then(Commands.literal("adjust")
-                                        .then(Commands.argument("delta",IntegerArgument.integer(-5,5)).executes(ctx ->
-                                                bool(ChallengeSetupWizard.adjust(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException(),
-                                                        IntegerArgument.getInteger(ctx,"delta"))))))
                                 .then(Commands.literal("confirm").executes(ctx ->
                                         bool(ChallengeSetupWizard.confirm(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException()))))
                                 .then(Commands.literal("cancel").executes(ctx ->
                                         bool(ChallengeSetupWizard.cancel(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException())))))
+                        .then(Commands.literal("raid").executes(ctx -> bool(RaidManager.launchManual(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException()))))
                         .then(Commands.literal("status").executes(ctx -> {
                             ChallengeMenu.status(ctx.getSource().getPlayerOrException(),ctx.getSource().getServer()); return 1;
                         }))
@@ -146,8 +149,8 @@ public final class BedDefense implements ModInitializer {
                                             if (!BlockCrackDemo.begin(level,target)) return 0;
                                             return 1;
                                         })))
-                )
-        );
+                );
+        });
 
         ServerTickEvents.START_SERVER_TICK.register(server->{ChallengeLifecycle.tick(server);RaidManager.tick(server);});
         ServerTickEvents.END_SERVER_TICK.register(server -> {
