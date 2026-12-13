@@ -16,10 +16,16 @@ final class HorrorRenderer extends HumanoidMobRenderer<SleeplessMob, HumanoidRen
     private final boolean tall;
 
     HorrorRenderer(EntityRendererProvider.Context context, boolean tall) {
-        super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.HUSK)), .40f);
+        super(context, new HorrorModel(context.bakeLayer(ModelLayers.HUSK),tall), .40f);
         this.tall = tall;
     }
-    @Override public HumanoidRenderState createRenderState() { return new HumanoidRenderState(); }
+    @Override public HumanoidRenderState createRenderState() { return new HorrorModel.State(); }
+    @Override public void extractRenderState(SleeplessMob mob,HumanoidRenderState render,float partial){
+        super.extractRenderState(mob,render,partial);
+        var state=(HorrorModel.State)render;
+        state.phase=mob.animationPhase();
+        state.phaseAge=mob.animationAge(partial);
+    }
     @Override public Identifier getTextureLocation(HumanoidRenderState state) { return tall ? STALKER : MIMIC; }
     @Override protected int getBlockLightLevel(SleeplessMob mob, BlockPos pos) {
         return Math.max(4, super.getBlockLightLevel(mob, pos));

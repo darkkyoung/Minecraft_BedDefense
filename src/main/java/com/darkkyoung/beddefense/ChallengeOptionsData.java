@@ -13,7 +13,8 @@ public final class ChallengeOptionsData extends SavedData {
             Codec.STRING.fieldOf("difficulty").forGetter(x -> x.difficulty),
             Codec.BOOL.fieldOf("reset_world_clock").forGetter(x -> x.resetWorldClock),
             Codec.INT.fieldOf("raid_stride").forGetter(x -> x.raidStride),
-            Codec.INT.optionalFieldOf("raid_period",1).forGetter(x -> x.raidPeriod)
+            Codec.INT.optionalFieldOf("raid_period",1).forGetter(x -> x.raidPeriod),
+            Codec.BOOL.optionalFieldOf("raid_custom_period",false).forGetter(x -> x.customPeriod)
     ).apply(i, ChallengeOptionsData::new));
     static final SavedDataType<ChallengeOptionsData> TYPE =
             new SavedDataType<>(Identifier.fromNamespaceAndPath("beddefense","challenge_options"),
@@ -23,12 +24,14 @@ public final class ChallengeOptionsData extends SavedData {
     private boolean resetWorldClock;
     private int raidStride;
     private int raidPeriod;
+    private boolean customPeriod;
 
     private ChallengeOptionsData() {
-        this("보통", false, 1, 1);
+        this("보통", false, 1, 1, false);
     }
-    private ChallengeOptionsData(String difficulty, boolean resetWorldClock, int raidStride, int raidPeriod) {
-        this.raidPeriod = RaidSchedule.valid(raidPeriod) ? raidPeriod : 1;
+    private ChallengeOptionsData(String difficulty, boolean resetWorldClock, int raidStride, int raidPeriod, boolean customPeriod) {
+        this.raidPeriod = RaidSchedule.validNew(raidPeriod) ? raidPeriod : 1;
+        this.customPeriod = customPeriod || raidPeriod==0 || !RaidSchedule.preset(this.raidPeriod);
         this.difficulty = difficulty;
         this.resetWorldClock = resetWorldClock;
         this.raidStride = Math.max(1, Math.min(100, raidStride));
@@ -42,13 +45,15 @@ public final class ChallengeOptionsData extends SavedData {
         this.raidStride = Math.max(1, Math.min(100, raidStride));
         setDirty();
     }
-    public void updatePeriod(String difficulty, boolean resetWorldClock, int raidPeriod) {
-        if (!RaidSchedule.valid(raidPeriod)) throw new IllegalArgumentException("Invalid raid period");
+    public void updatePeriod(String difficulty, boolean resetWorldClock, int raidPeriod, boolean customPeriod) {
+        if (!RaidSchedule.validNew(raidPeriod)) throw new IllegalArgumentException("Invalid raid period");
         this.difficulty = difficulty;
         this.resetWorldClock = resetWorldClock;
         this.raidPeriod = raidPeriod;
+        this.customPeriod = customPeriod || !RaidSchedule.preset(raidPeriod);
         setDirty();
     }
+    public boolean customPeriod() { return customPeriod; }
     public int raidPeriod() { return raidPeriod; }
     public String difficulty() { return difficulty; }
     public boolean resetWorldClock() { return resetWorldClock; }

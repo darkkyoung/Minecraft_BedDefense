@@ -53,7 +53,14 @@ public class PlayableChallengeGameTest {
         h.assertTrue(ChallengeOptionsData.get(world).raidPeriod()==3,"period saved before countdown");
         ChallengeSetupWizard.cancel(server,p);ChallengeSetupWizard.begin(server,p);
         h.assertTrue(ChallengeOptionsData.get(world).raidPeriod()==3,"reopened settings retained period");
+        h.assertTrue(ChallengeSetupWizard.manual(server,p),"custom period selected");
+        h.assertTrue(ChallengeSetupWizard.adjustPeriod(server,p,10),"custom +10");
+        h.assertTrue(ChallengeSetupWizard.adjustPeriod(server,p,-5),"custom -5");
+        h.assertTrue(ChallengeOptionsData.get(world).raidPeriod()==8&&ChallengeOptionsData.get(world).customPeriod(),"custom period is 8");
+        ChallengeSetupWizard.cancel(server,p);ChallengeSetupWizard.begin(server,p);
+        h.assertTrue(ChallengeOptionsData.get(world).customPeriod()&&ChallengeOptionsData.get(world).raidPeriod()==8,"custom choice survives reopening");
         ChallengeSetupWizard.setInterval(server,p,1);
+        h.assertTrue(!ChallengeOptionsData.get(world).customPeriod(),"preset resets custom selection");
         // Inventory must survive the countdown and disappear only on successful challenge start.
         p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.STONE, 17));
         p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(net.minecraft.world.item.Items.SHIELD));
@@ -457,9 +464,11 @@ public class PlayableChallengeGameTest {
         h.assertTrue(world.addFreshEntity(stalker) && !RaidManager.isTrackedRaider(stalker),
                 "the stalking entity exists outside the normal raid ledger");
         var started = new boolean[]{false};
+        var animationSeen=new boolean[8];
         for (int i=1;i<=68;i++) h.runAfterDelay(i,()->{
             target.setOnGround(true);
             started[0]|=SleeplessMob.locksMovement(target);
+            animationSeen[stalker.animationPhase()]=true;
         });
         var observations = new boolean[2];
         h.runAfterDelay(70,()->{
@@ -475,6 +484,7 @@ public class PlayableChallengeGameTest {
             world.getDataStorage().set(ChallengeData.TYPE, new ChallengeData());
             world.getDataStorage().set(RaidStateData.TYPE, new RaidStateData());
             h.assertTrue(observations[0], "stalker grip starts and releases on the actual server" + diagnostics);
+            h.assertTrue(animationSeen[SleeplessMob.WINDUP]&&animationSeen[SleeplessMob.GRIP]&&animationSeen[SleeplessMob.STRIKE],"server emits windup, grip and strike animation phases"+diagnostics);
             h.assertTrue(observations[1], "the hit deals real, survivable health damage" + diagnostics);
             h.assertTrue(dawn, "sunrise retires the encounter without charging the bed");
             h.succeed();

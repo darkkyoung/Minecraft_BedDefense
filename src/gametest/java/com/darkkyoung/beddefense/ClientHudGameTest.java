@@ -142,7 +142,15 @@ public class ClientHudGameTest implements FabricClientGameTest {
             });
             context.waitFor(mc->mc.level.getEntity(shotEntity[0]) instanceof SleeplessMob);
             context.waitTicks(6);
-            context.takeScreenshot("alpha16-threshold-stalker");
+            context.takeScreenshot("alpha18-threshold-stalker-idle");
+            world.getServer().runOnServer(server->((SleeplessMob)server.overworld().getEntity(shotEntity[0])).animationPhase(SleeplessMob.WINDUP));
+            context.waitFor(mc->((SleeplessMob)mc.level.getEntity(shotEntity[0])).animationPhase()==SleeplessMob.WINDUP);
+            context.waitTicks(12);
+            context.takeScreenshot("alpha18-threshold-stalker-windup");
+            world.getServer().runOnServer(server->((SleeplessMob)server.overworld().getEntity(shotEntity[0])).animationPhase(SleeplessMob.GRIP));
+            context.waitFor(mc->((SleeplessMob)mc.level.getEntity(shotEntity[0])).animationPhase()==SleeplessMob.GRIP);
+            context.waitTicks(5);
+            context.takeScreenshot("alpha18-threshold-stalker-grip");
             world.getServer().runOnServer(server->HorrorManager.effect(server.getPlayerList().getPlayers().getFirst(),
                 com.darkkyoung.beddefense.network.HorrorPayload.GRIP,shotEntity[0],60));
             context.waitFor(mc->com.darkkyoung.beddefense.client.HorrorCues.movementLocked());

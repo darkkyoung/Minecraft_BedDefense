@@ -71,7 +71,7 @@ public final class ChallengeData extends SavedData {
         raidProfile=profile;sleeplessHorror=deepFreezeProfile();setDirty();return true;
     }
     public boolean start(long tick,long clock,int profile,int period){
-        if(!RaidSchedule.valid(period)||!start(tick,clock,profile))return false;
+        if(!RaidSchedule.validNew(period)||!start(tick,clock,profile))return false;
         raidPeriod=period;setDirty();return true;
     }
     public long elapsedTicks(long tick){return !isStarted()?-1:stoppedElapsed>=0?stoppedElapsed:Math.max(0,tick-startGameTick);}

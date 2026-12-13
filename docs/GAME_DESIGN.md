@@ -111,3 +111,6 @@ Reused setup flow/countdown pattern, PR1 counts/save identities and PR2 daily pr
 
 ## 26.4 Alpha.17 override: actual raid period
 Newly started 26.4 runs freeze a period (1/3/5/10 or manual=0); scheduled regular raids occur on challenge days divisible by the period. Composition uses the actual day, not a multiplier. Saved active runs lacking the new field retain the nightly stride contract. Horror is checked every night regardless of ordinary schedule and has priority. Manual mode allows a participating player to launch one normal raid after the nightly decision and before dawn through `/beddefense raid`, with no time manipulation or duplicate raid. Operator self-only `/무적` and `/invincible` grant displayed level 255 infinite Strength/Regeneration/Resistance and `off` clears matching effects. This is a test aid, not a guarantee against all damage.
+
+## Alpha.18 override: custom period and horror motion
+New setup manual means custom automatic 1–100 day period with six delta buttons. Existing active period=0 saves retain command-triggered raids. AI phases are synced through entity tracked data; cosmetic rig and close-up changes do not alter attack damage, lock authority or saved sleep rules.
