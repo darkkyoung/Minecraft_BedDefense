@@ -5,6 +5,7 @@
   "mixins": [
     "BedChunkMixin",
     "BedPlayerMixin",
+    "HorrorMovementMixin",
     "DragonFightMixin",
     "RaidMobMixin",
     "MobGoalAccessor",
@@ -16,6 +17,7 @@
   ],
   "client": [
     "HardcoreHeartsMixin",
+    "HorrorClientMovementMixin",
     "BossBarLayoutMixin",
     "WelcomeChatHeightMixin",
     "RecoveryGhostRecipeMixin"

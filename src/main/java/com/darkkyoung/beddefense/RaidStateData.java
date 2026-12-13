@@ -36,17 +36,20 @@ public final class RaidStateData extends SavedData {
         Codec.unboundedMap(Codec.STRING,Raider.CODEC).optionalFieldOf("raiders",Map.of()).forGetter(s->Map.copyOf(s.raiders)),
         Pending.CODEC.listOf().optionalFieldOf("pending",List.of()).forGetter(s->List.copyOf(s.pending)),
         Codec.LONG.optionalFieldOf("last_random_wave",-1L).forGetter(s->s.lastRandomWave),
-        Codec.INT.optionalFieldOf("last_random_roster",-1).forGetter(s->s.lastRandomRoster)
+        Codec.INT.optionalFieldOf("last_random_roster",-1).forGetter(s->s.lastRandomRoster),
+        HorrorNight.CODEC.optionalFieldOf("horror_night").forGetter(s->Optional.of(s.horror))
     ).apply(i,RaidStateData::new));
     static final SavedDataType<RaidStateData> TYPE=new SavedDataType<>(Identifier.fromNamespaceAndPath("beddefense","raid_state"),RaidStateData::new,CODEC,null);
     private long lastRaidDay,activeDay,lastRandomWave;
     private int totalSpawned,lastRandomRoster;
     private boolean glowStarted;
+    private HorrorNight horror;
     private final Map<String,Raider> raiders;
     private final List<Pending> pending;
     private final Set<String> cleanup;
-    public RaidStateData(){this(0,-1,List.of(),false,false,0,List.of(),List.of(),Map.of(),List.of(),-1L,-1);}
-    private RaidStateData(long last,long active,List<String> oldIds,boolean glow,boolean oldOverworld,int total,List<String> oldPersistent,List<String> cleanup,Map<String,Raider> raiders,List<Pending> pending,long lastRandomWave,int lastRandomRoster){
+    public RaidStateData(){this(0,-1,List.of(),false,false,0,List.of(),List.of(),Map.of(),List.of(),-1L,-1,Optional.empty());}
+    private RaidStateData(long last,long active,List<String> oldIds,boolean glow,boolean oldOverworld,int total,List<String> oldPersistent,List<String> cleanup,Map<String,Raider> raiders,List<Pending> pending,long lastRandomWave,int lastRandomRoster,Optional<HorrorNight> horror){
+        this.horror=horror.orElseGet(HorrorNight::new);
         lastRaidDay=last;activeDay=active;glowStarted=glow;totalSpawned=total;
         this.lastRandomWave=lastRandomWave;this.lastRandomRoster=lastRandomRoster;
         this.raiders=new HashMap<>(raiders);this.pending=new ArrayList<>(pending);this.cleanup=new HashSet<>(cleanup);
@@ -56,6 +59,11 @@ public final class RaidStateData extends SavedData {
         oldPersistent.forEach(id->this.raiders.putIfAbsent(id,new Raider("unknown","",1,0)));
     }
     public static RaidStateData get(ServerLevel world){return world.getDataStorage().computeIfAbsent(TYPE);}
+    HorrorNight horror(){return horror;}
+    void launchHorror(int day,List<UUID> prey){
+        if(active()||day<=lastRaidDay||prey.isEmpty())throw new IllegalStateException("Duplicate or empty horror night");
+        lastRaidDay=day;horror.start(day,prey);setDirty();
+    }
     public boolean active(){return activeDay>=1;}
     public long activeDay(){return activeDay;}
     public long lastRaidDay(){return lastRaidDay;}
@@ -114,10 +122,11 @@ public final class RaidStateData extends SavedData {
         activeDay=-1;glowStarted=false;totalSpawned=remaining();setDirty();return penalties;
     }
     public void finish(){activeDay=-1;glowStarted=false;totalSpawned=remaining();setDirty();}
-    public void stop(){cleanup.addAll(raiders.keySet());raiders.clear();pending.clear();finish();}
+    public void stop(){horror.end();cleanup.addAll(raiders.keySet());raiders.clear();pending.clear();finish();}
     /** Preserve unload-cleanup UUIDs, but reset the day-one spawn ledger. */
     public void resetForNewRun(){
         cleanup.addAll(raiders.keySet());raiders.clear();pending.clear();
+        horror=new HorrorNight();
         lastRaidDay=0;activeDay=-1;totalSpawned=0;glowStarted=false;
         lastRandomWave=-1L;lastRandomRoster=-1;setDirty();
     }

@@ -55,7 +55,11 @@ public final class RaidManager {
         RaidStateData state=RaidStateData.get(server.overworld());
         if(state.active()&&(time>=SUNRISE_TICK||time<BEDTIME_TICK||day>state.activeDay()))finishAtMorning(server,state);
         if(day>100)return;
-        if(time>=BEDTIME_TICK&&time<SUNRISE_TICK&&day>state.lastRaidDay())launch(server,day);
+        int decision=challenge.sleeplessHorror()?HorrorNight.DECISION_TICK:(int)BEDTIME_TICK;
+        if(challenge.sleeplessHorror())HorrorManager.tick(server,challenge,state,day,time);
+        if(time>=decision&&time<SUNRISE_TICK&&day>state.lastRaidDay()){
+            if(!challenge.sleeplessHorror()||!HorrorManager.decide(server,challenge,state,day))launch(server,day);
+        }
         SiegeController.tick(server);
         if(server.overworld().getGameTime()%20!=0)return;
         if(state.active()&&time>=GLOW_START_TICK&&!state.glowStarted()){

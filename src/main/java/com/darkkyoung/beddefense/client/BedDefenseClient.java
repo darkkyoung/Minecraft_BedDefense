@@ -14,6 +14,10 @@ import net.minecraft.resources.Identifier;
 public final class BedDefenseClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        registerHorrorRenderer("threshold_stalker", context -> new HorrorRenderer(context, true));
+        registerHorrorRenderer("footstep_mimic", context -> new HorrorRenderer(context, false));
+        ClientPlayNetworking.registerGlobalReceiver(com.darkkyoung.beddefense.network.HorrorPayload.TYPE,
+            (payload, context) -> context.client().execute(() -> HorrorCues.receive(payload, context.client())));
         // Reuse vanilla beam renderer, but our block entity has no pyramid/effect ticker.
         net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider<
                 com.darkkyoung.beddefense.RecoveryBeaconBlockEntity,
@@ -25,7 +29,7 @@ public final class BedDefenseClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(ClockSyncPayload.TYPE,
                 (payload, context) -> context.client().execute(
                         () -> BedDefenseHud.acceptServerTime(
-                                payload.overworldDayTime(), payload.challengeElapsedTicks(), payload.challengeDay(), payload.outcome())));
+                                payload.overworldDayTime(), payload.challengeElapsedTicks(), payload.challengeDay(), payload.outcome(), payload.raidStart())));
         ClientPlayNetworking.registerGlobalReceiver(BedStatusPayload.TYPE,
                 (payload, context) -> context.client().execute(
                         () -> BedDefenseHud.acceptBedState(payload.state(),payload.hp(),payload.maxHp())));
@@ -33,6 +37,7 @@ public final class BedDefenseClient implements ClientModInitializer {
                 (payload, context) -> context.client().execute(() -> {
                     if (payload.action() == 0) BedDefenseHud.toggle();
                     else if (payload.action() == 1) BedDefenseHud.nextPreview();
+                    else if (payload.action() == 2) HorrorCues.toggle(context.client());
                 }));
 
         ClientPlayNetworking.registerGlobalReceiver(RaidStatusPayload.TYPE,
@@ -50,11 +55,17 @@ public final class BedDefenseClient implements ClientModInitializer {
                 }));
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("beddefense", "hud"),
                 BedDefenseHud::render);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("beddefense", "horror"), HorrorCues::render);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            HorrorCues.tick(client);
             if (client.level == null || client.player == null) {
                 BedDefenseHud.onDisconnected();
                 WelcomeChatDisplay.show(false);
             }
         });
+    }
+    private static void registerHorrorRenderer(String id, net.minecraft.client.renderer.entity.EntityRendererProvider<com.darkkyoung.beddefense.SleeplessMob> renderer) {
+        net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.ENTITY_RENDERER,
+            Identifier.fromNamespaceAndPath("beddefense", id), renderer);
     }
 }

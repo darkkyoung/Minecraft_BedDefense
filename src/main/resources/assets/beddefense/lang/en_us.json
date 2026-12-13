@@ -65,5 +65,13 @@
   "beddefense.biome.minecraft.small_end_islands": "작은 엔드 섬",
   "beddefense.biome.minecraft.end_barrens": "엔드 황무지",
   "beddefense.biome.minecraft.the_void": "공허",
-  "block.beddefense.recovery_beacon": "Spawn Bed Recovery Beacon"
+  "block.beddefense.recovery_beacon": "Spawn Bed Recovery Beacon",
+  "entity.beddefense.threshold_stalker": "The Threshold Stalker",
+  "entity.beddefense.footstep_mimic": "The Footstep Mimic",
+  "beddefense.horror.night": "The raid horn never sounded.",
+  "beddefense.horror.streak": "Sleepless nights: %s / %s",
+  "beddefense.horror.rules": "Sleep in your Spawn Bed before the night event. Three sleepless nights can bring something other than a raid.",
+  "beddefense.horror.fx.full": "Horror effects: full",
+  "beddefense.horror.fx.reduced": "Horror effects: reduced",
+  "beddefense.horror.fx.off": "Horror visuals: off"
 }

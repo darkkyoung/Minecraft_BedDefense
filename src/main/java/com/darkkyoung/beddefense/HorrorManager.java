@@ -1,0 +1,137 @@
+package com.darkkyoung.beddefense;
+
+import com.darkkyoung.beddefense.network.HorrorPayload;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
+
+public final class HorrorManager {
+    static final int THRESHOLD = HorrorNight.THRESHOLD;
+    private static final int SPAWN_RADIUS = 20;
+    private static final int MAX_ATTEMPTS_PER_PULSE = 8;
+
+    private HorrorManager() {}
+    public static int raidStart(boolean horror) { return horror ? HorrorNight.DECISION_TICK : (int)RaidManager.BEDTIME_TICK; }
+
+    static boolean eligible(ServerPlayer player, ChallengeData challenge) {
+        return player.isAlive() && !player.isSpectator() && !player.isCreative()
+            && challenge.participating(player.getUUID());
+    }
+
+    static boolean decide(MinecraftServer server, ChallengeData challenge, RaidStateData state, int day) {
+        List<UUID> prey = new ArrayList<>();
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (!eligible(player, challenge)) continue;
+            if (player.isSleeping()) {
+                // A player who got into bed just before the cutoff deserves the full sleep interval.
+                // This delays the whole nightly decision, but never more than vanilla's 100 ticks.
+                if (player.getSleepTimer() < 100 && Math.floorMod(ChallengeMenu.overworldClock(server), 24000) < HorrorNight.DECISION_TICK + 100) return true;
+                rested(player);
+            }
+        }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (!eligible(player, challenge) || !player.level().dimension().equals(Level.OVERWORLD)) continue;
+            int streak = state.horror().evaluate(player.getUUID(), day);
+            if (streak >= THRESHOLD) prey.add(player.getUUID());
+            else if (streak > 0) player.sendSystemMessage(Component.translatable("beddefense.horror.streak", streak, THRESHOLD), true);
+            state.setDirty();
+        }
+        if (prey.isEmpty()) return false;
+        state.launchHorror(day, prey);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (eligible(player, challenge)) {
+                player.sendSystemMessage(Component.translatable("beddefense.horror.night"));
+                if (prey.contains(player.getUUID())) effect(player, HorrorPayload.OMEN, -1, 65);
+            }
+        }
+        return true;
+    }
+
+    static void tick(MinecraftServer server, ChallengeData challenge, RaidStateData state, int day, long time) {
+        ServerLevel world = server.overworld();
+        HorrorNight horror = state.horror();
+        if (horror.wave > 0 && (horror.wave != day || time >= RaidManager.SUNRISE_TICK || time < HorrorNight.DECISION_TICK)) {
+            horror.end();
+            state.setDirty();
+        }
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.isSleeping() && player.getSleepTimer() >= 100) rested(player);
+        }
+        if (horror.wave != day || world.getGameTime() % 40 != 0) return;
+        // Rotate the first eligible player and cap world/chunk/placement checks on large servers.
+        var players = server.getPlayerList().getPlayers();
+        if (players.isEmpty()) return;
+        int start = Math.floorMod(world.getGameTime() / 40, players.size());
+        int attempts = MAX_ATTEMPTS_PER_PULSE;
+        for (int i = 0; i < players.size() && attempts > 0; i++) {
+            ServerPlayer player = players.get((start + i) % players.size());
+            if (player.level() != world || player.isSleeping() || !eligible(player, challenge)) continue;
+            UUID id = player.getUUID();
+            int slot = horror.needs(id, day, 1) ? 1 : time >= HorrorNight.DECISION_TICK + 400 && horror.needs(id, day, 2) ? 2 : 0;
+            if (slot == 0) continue;
+            attempts -= 4;
+            if (spawn(world, player, day, slot == 1 ? HorrorRegistry.TALL_ONE : HorrorRegistry.MIMIC)) {
+                horror.spawned(id, slot);
+                state.setDirty();
+            }
+        }
+    }
+
+    public static void rested(ServerPlayer player) {
+        if (!(player.level() instanceof ServerLevel world) || !world.dimension().equals(Level.OVERWORLD)) return;
+        var server = world.getServer();
+        var challenge = ChallengeData.get(world);
+        if (!challenge.running() || !challenge.sleeplessHorror() || !eligible(player, challenge)) return;
+        long clock = ChallengeMenu.overworldClock(server);
+        long time = Math.floorMod(clock, 24000);
+        // Vanilla advances the clock to morning before waking sleepers.
+        int day = (int)challenge.day(clock) - (time < RaidManager.BEDTIME_TICK ? 1 : 0);
+        if (day < 1) return;
+        var state = RaidStateData.get(world);
+        if (state.horror().rest(player.getUUID(), day)) state.setDirty();
+    }
+
+    private static boolean spawn(ServerLevel level, ServerPlayer player, int day, EntityType<SleeplessMob> type) {
+        // Never force-load a chunk or spawn inside the player's shelter.
+        double behind = Math.toRadians(player.getYRot() + 180);
+        var random = level.getRandom();
+        for (int i = 0; i < 4; i++) {
+            double angle = behind + (random.nextDouble() - 0.5) * Math.PI * 1.5;
+            int radius = SPAWN_RADIUS + random.nextInt(11);
+            int x = (int)Math.floor(player.getX() - Math.sin(angle) * radius);
+            int z = (int)Math.floor(player.getZ() + Math.cos(angle) * radius);
+            for (int dy : new int[]{0, 1, -1, 2, -2, 3, -3, -4}) {
+                var pos = new BlockPos(x, player.blockPosition().getY() + dy, z);
+                if (!level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)
+                    || !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP)
+                    || !level.getFluidState(pos).isEmpty()
+                    || !level.getFluidState(pos.above()).isEmpty()) continue;
+                SleeplessMob mob = type.create(level, EntitySpawnReason.EVENT);
+                if (mob == null) return false;
+                mob.setPos(x + .5, pos.getY(), z + .5);
+                if (!level.noCollision(mob, mob.getBoundingBox())) continue;
+                mob.assign(player.getUUID(), day);
+                if (level.addFreshEntity(mob)) {
+                    player.playSound(SoundEvents.WARDEN_TENDRIL_CLICKS, .65f, .82f);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    static void effect(ServerPlayer player, int phase, int entityId, int ticks) {
+        if (ServerPlayNetworking.canSend(player, HorrorPayload.TYPE))
+            ServerPlayNetworking.send(player, new HorrorPayload(phase, entityId, ticks));
+    }
+}

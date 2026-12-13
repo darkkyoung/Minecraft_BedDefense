@@ -63,9 +63,27 @@ internal static partial class Program
             await Tests();
             await ExistingTests();
             await MultiVersionTests();
+            ArtworkTests();
             Console.WriteLine($"{passed} assertions passed"); return 0;
         }
         catch (Exception e) { Console.Error.WriteLine(e); return 1; }
+    }
+    private static void ArtworkTests()
+    {
+        var root = Temp();
+        try
+        {
+            var version = ReleaseManifest.LatestMinecraft;
+            var path = Path.Combine(root, "versions", version, version + ".jar");
+            Check(LauncherArtwork.ReadLocalStone(root, version) is null, "missing local texture leaves usable themed fallback");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var bytes = Convert.FromBase64String(LauncherArtwork.ProfileIcon.Split(',')[1]);
+            using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
+            using (var file = zip.CreateEntry("assets/minecraft/textures/block/stone.png").Open()) file.Write(bytes);
+            Check(LauncherArtwork.ReadLocalStone(root, version)?.SequenceEqual(bytes) == true, "texture reads only the allowed local JAR entry");
+            Check(LauncherArtwork.ReadLocalStone(root, "../../outside") is null, "invalid Minecraft version rejected");
+        }
+        finally { Directory.Delete(root, true); }
     }
     private static string Temp() { var p = Path.Combine(Path.GetTempPath(), "beddefense-tests-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(p); return p; }
     private static Installation CreateMinecraft(string root, bool isolatedControl = true, string minecraft = ReleaseManifest.LegacyMinecraft)
@@ -181,8 +199,19 @@ internal static partial class Program
                 Check(JsonNode.DeepEquals(json["profiles"]?["allblocks"], JsonNode.Parse(originalProfile)?["profiles"]?["allblocks"]), "other launcher profile preserved: " + Path.GetFileName(path));
                 Check(json["selectedProfile"]?.GetValue<string>() == "allblocks" && json["settings"]?["keep"]?.GetValue<bool>() == true, "launcher preferences preserved");
                 Check(json["profiles"]?[installation.ProfileKey]?["gameDir"]?.GetValue<string>() == installation.Instance, "isolated gameDir registered");
+                var icon = json["profiles"]?[installation.ProfileKey]?["icon"]?.GetValue<string>() ?? "";
+                const string pngPrefix = "data:image/png;base64,";
+                Check(icon.StartsWith(pngPrefix, StringComparison.Ordinal)
+                    && Convert.FromBase64String(icon[pngPrefix.Length..]).AsSpan(0, 8)
+                        .SequenceEqual(new byte[] {137, 80, 78, 71, 13, 10, 26, 10}),
+                    "managed official launcher profile embeds a PNG icon: " + Path.GetFileName(path));
             }
             var calls = handler.Requests;
+            var managedProfilePath = installation.ProfilePaths()[0];
+            var legacy = JsonNode.Parse(File.ReadAllText(managedProfilePath))!;
+            legacy["profiles"]![installation.ProfileKey]!["icon"] = "Red_Bed";
+            File.WriteAllText(managedProfilePath, legacy.ToJsonString());
+            Check(!installation.Healthy(m), "old managed icon prompts an in-place profile repair");
             await installer.Install(installation, m);
             Check(handler.Requests == calls && installation.Healthy(m), "same version avoids duplicate download");
             var target = installation.Target(m.Files[0], m);

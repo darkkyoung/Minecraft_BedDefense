@@ -83,7 +83,7 @@ public class PlayableChallengeGameTest {
             h.assertTrue(ChallengeOptionsData.get(world).raidStride()==2,"reopened settings retained multiplier");
             h.assertTrue(ChallengeMenu.overworldClock(server)<100,"reset selected: day one morning");
             h.assertTrue(BedVitalData.get(world).state(p.getUUID())==0,"no bed before first interaction");
-            RaidManager.run(server,"time of minecraft:overworld set 12542");
+            RaidManager.run(server,"time of minecraft:overworld set " + HorrorManager.raidStart(true));
             waitForFirstRaid(h,world,p.getUUID(),()->{
                 RaidStateData raid=RaidStateData.get(world);
                 long spawned=raid.raiders().values().stream().filter(r->r.owner().equals(p.getUUID().toString())&&r.wave()==1).count();
@@ -404,10 +404,58 @@ public class PlayableChallengeGameTest {
                 h.assertTrue(!RecoveryStateData.get(world).canRecover(player.getUUID()),"recovery count must be exhausted after two repairs");
                 player.closeContainer();
                 world.getServer().getPlayerList().remove(player);
-                h.succeed();
+                testSleeplessFight(h);
             });
         });
     }
+
+    /** Run after the other world-global checks to avoid sharing a running horror challenge with them. */
+    private void testSleeplessFight(GameTestHelper h) {
+        ServerLevel world = h.getLevel();
+        var server = world.getServer();
+        var state = new RaidStateData();
+        world.getDataStorage().set(RaidStateData.TYPE, state);
+        var challenge = new ChallengeData();
+        world.getDataStorage().set(ChallengeData.TYPE, challenge);
+        challenge.start(world.getGameTime(), ChallengeMenu.overworldClock(server), ChallengeData.PROFILE_NORMAL_264);
+        RaidManager.run(server, "time of minecraft:overworld set " + HorrorManager.raidStart(true));
+        challenge.debugDay(3, ChallengeMenu.overworldClock(server));
+        ServerPlayer target = survivalPlayer(world);
+        target.setGameMode(GameType.SURVIVAL);
+        challenge.join(target.getUUID());
+        BlockPos pos = h.absolutePos(new BlockPos(262,2,270));
+        target.teleportTo(world,pos.getX()+.5,pos.getY(),pos.getZ()+.5,Set.of(),0,0,false);
+        acknowledgeLoaded(target);
+        for (int day = 1; day <= 2; day++) state.horror().evaluate(target.getUUID(), day);
+        h.assertTrue(HorrorManager.decide(server,challenge,state,3) && state.horror().targets(target.getUUID(),3),
+                "third sleepless night chooses actual horror instead of a regular raid");
+        h.assertTrue(!RaidManager.launch(server,3) && state.remaining()==0 && !state.active(),
+                "the same night cannot also spawn a regular raid");
+        var stalker = HorrorRegistry.TALL_ONE.create(world,EntitySpawnReason.EVENT);
+        var mimic = HorrorRegistry.MIMIC.create(world,EntitySpawnReason.EVENT);
+        h.assertTrue(stalker != null && mimic != null && mimic.getMaxHealth()==20 && stalker.getMaxHealth()==32,
+                "both custom entity registrations have their own attributes");
+        stalker.assign(target.getUUID(),3);
+        stalker.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+2.2);
+        state.horror().spawned(target.getUUID(),1);
+        state.horror().spawned(target.getUUID(),2);
+        h.assertTrue(world.addFreshEntity(stalker) && !RaidManager.isTrackedRaider(stalker),
+                "the stalking entity exists outside the normal raid ledger");
+        var started = new boolean[]{false};
+        for (int i=1;i<=52;i++) h.runAfterDelay(i,()->started[0]|=SleeplessMob.locksMovement(target));
+        h.runAfterDelay(55,()->{
+            h.assertTrue(started[0] && !SleeplessMob.locksMovement(target), "stalker grip starts and releases on the actual server");
+            h.assertTrue(target.getHealth()<20 && target.isAlive(), "the hit deals real, survivable health damage");
+            RaidManager.run(server,"time of minecraft:overworld set 23000");
+        });
+        h.runAfterDelay(60,()->{
+            h.assertTrue(stalker.isRemoved() && state.horror().wave==0 && state.remaining()==0,
+                    "sunrise retires the encounter without charging the bed");
+            server.getPlayerList().remove(target);
+            h.succeed();
+        });
+    }
+
     private static void deposit(RecoveryDispenserMenu menu,boolean block){
         for(int i=0;i<9;i++)
             menu.getSlot(i).set(new ItemStack(i==4?net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(
