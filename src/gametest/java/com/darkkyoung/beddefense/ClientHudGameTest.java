@@ -133,6 +133,10 @@ public class ClientHudGameTest implements FabricClientGameTest {
                 if (mob == null) throw new AssertionError("Horror entity not registered");
                 var facing=player.getDirection();
                 mob.setPos(player.getX()+facing.getStepX()*2.2,player.getY(),player.getZ()+facing.getStepZ()*2.2);
+                float yaw=facing.toYRot()+180;
+                mob.setYRot(yaw);
+                mob.setYHeadRot(yaw);
+                mob.setYBodyRot(yaw);
                 mob.setNoAi(true);
                 mob.setNoGravity(true);
                 if (!level.addFreshEntity(mob)) throw new AssertionError("Could not add client renderer fixture");
@@ -154,10 +158,37 @@ public class ClientHudGameTest implements FabricClientGameTest {
             world.getServer().runOnServer(server->HorrorManager.effect(server.getPlayerList().getPlayers().getFirst(),
                 com.darkkyoung.beddefense.network.HorrorPayload.GRIP,shotEntity[0],60));
             context.waitFor(mc->com.darkkyoung.beddefense.client.HorrorCues.movementLocked());
-            context.takeScreenshot("alpha16-grip-closeup");
+            context.waitTicks(18);
+            context.takeScreenshot("alpha19-watcher-grip-closeup");
             world.getServer().runOnServer(server->HorrorManager.effect(server.getPlayerList().getPlayers().getFirst(),
                 com.darkkyoung.beddefense.network.HorrorPayload.CLEAR,shotEntity[0],0));
             context.waitFor(mc->!com.darkkyoung.beddefense.client.HorrorCues.movementLocked());
+            for (HorrorKind kind : new HorrorKind[]{HorrorKind.CRAWLER,HorrorKind.MIMIC,HorrorKind.INTRUDER}) {
+                world.getServer().runOnServer(server->{
+                    var level=server.overworld();
+                    var player=server.getPlayerList().getPlayers().getFirst();
+                    var previous=level.getEntity(shotEntity[0]);
+                    var mob=HorrorRegistry.type(kind).create(level,net.minecraft.world.entity.EntitySpawnReason.EVENT);
+                    if (mob==null || previous==null) throw new AssertionError("Missing horror fixture");
+                    mob.setPos(previous.position());
+                    float yaw=previous.getYRot();
+                    previous.discard();
+                    mob.setYRot(yaw);
+                    mob.setYHeadRot(yaw);
+                    mob.setYBodyRot(yaw);
+                    mob.setNoGravity(true);
+                    mob.setNoAi(true);
+                    mob.animationPhase(SleeplessMob.RUN);
+                    if (!level.addFreshEntity(mob)) throw new AssertionError("Missing "+kind);
+                    shotEntity[0]=mob.getId();
+                    player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,mob,
+                        net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES);
+                });
+                context.waitFor(mc->mc.level.getEntity(shotEntity[0]) instanceof SleeplessMob mob
+                    && mob.kind()==kind && mob.animationPhase()==SleeplessMob.RUN);
+                context.waitTicks(6);
+                context.takeScreenshot("alpha19-"+kind.id+"-run");
+            }
         }
     }
     private static String title(net.minecraft.client.Minecraft mc){

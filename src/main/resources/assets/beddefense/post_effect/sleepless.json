@@ -1,0 +1,18 @@
+{
+  "targets": {"signal": {}},
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screentriangle",
+      "fragment_shader": "beddefense:post/sleepless",
+      "inputs": [{"sampler_name": "In", "target": "minecraft:main"}],
+      "output": "signal"
+    },
+    {
+      "vertex_shader": "minecraft:core/screentriangle",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [{"sampler_name": "In", "target": "signal"}],
+      "uniforms": {"BlitConfig": [{"name": "ColorModulate", "type": "vec4", "value": [1,1,1,1]}]},
+      "output": "minecraft:main"
+    }
+  ]
+}

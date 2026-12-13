@@ -133,6 +133,7 @@ public final class BedDefenseHud {
     }
 
     public static void render(GuiGraphicsExtractor graphics) {
+        if (HorrorCues.captor()!=null) return;
         Minecraft mc = Minecraft.getInstance();
         if (!visible || mc.player == null || mc.level == null || mc.gui.hud.isHidden()) {
             return;

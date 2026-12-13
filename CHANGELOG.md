@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-alpha.19+26.4 — Four sleepless visitors
+
+- Replace the stock humanoid layer with articulated monochrome visitors. Rotate two saved spawn slots across four nights. Bound the stare and check attack range, sight and release on the server.
+- Add a first-person monochrome pass, camera framing of the real jaw and per-hit feedback. Preserve reduced and off modes.
+
 ## 0.2.0-alpha.18+26.4 — Custom raid period and horror motion
 - Manual setup is a custom automatic interval of 1–100 days, with -10/-5/-1 and +1/+5/+10. Persist the selection; preserve active Alpha.17 manual-command runs.
 - Synchronized horror AI phases and distinct proportional rigs with watch, locomotion, windup, grab, strike and recovery motion; progressive close-up. Existing attack damage, bed rules and reduced/off FX retained.

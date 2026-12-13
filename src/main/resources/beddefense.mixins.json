@@ -18,6 +18,9 @@
   "client": [
     "HardcoreHeartsMixin",
     "HorrorClientMovementMixin",
+    "HorrorCameraMixin",
+    "HorrorPostMixin",
+    "HorrorHudMixin",
     "BossBarLayoutMixin",
     "WelcomeChatHeightMixin",
     "RecoveryGhostRecipeMixin"

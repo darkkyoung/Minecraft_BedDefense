@@ -84,7 +84,7 @@ public final class HorrorManager {
             int slot = horror.needs(id, day, 1) ? 1 : time >= HorrorNight.DECISION_TICK + 400 && horror.needs(id, day, 2) ? 2 : 0;
             if (slot == 0) continue;
             attempts -= 4;
-            if (spawn(world, player, day, slot == 1 ? HorrorRegistry.TALL_ONE : HorrorRegistry.MIMIC)) {
+            if (spawn(world, player, day, HorrorRegistry.type(HorrorKind.visitor(day, slot)))) {
                 horror.spawned(id, slot);
                 state.setDirty();
             }

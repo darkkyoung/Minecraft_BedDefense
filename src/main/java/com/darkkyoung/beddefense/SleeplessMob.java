@@ -44,7 +44,43 @@ public final class SleeplessMob extends Monster {
         return Math.max(0,tickCount-observedTick+partial);
     }
     void assign(UUID player, int day) { owner = player; wave = day; setPersistenceRequired(); }
-    private boolean mimic() { return getType() == HorrorRegistry.MIMIC; }
+    public HorrorKind kind() {
+        if (getType() == HorrorRegistry.TALL_ONE) return HorrorKind.WATCHER;
+        if (getType() == HorrorRegistry.CRAWLER) return HorrorKind.CRAWLER;
+        if (getType() == HorrorRegistry.INTRUDER) return HorrorKind.INTRUDER;
+        return HorrorKind.MIMIC;
+    }
+
+    // Skip forward only along a clear, loaded corridor. Never cross a wall or enter a shelter.
+    private void slip(ServerLevel world, ServerPlayer target) {
+        Vec3 flat = target.position().subtract(position()).multiply(1, 0, 1);
+        if (flat.length() < 9) return;
+        Vec3 delta = flat.normalize().scale(5);
+        var swept = getBoundingBox().expandTowards(delta);
+        var floor = net.minecraft.core.BlockPos.containing(position().add(delta)).below();
+        if (!world.hasChunksAt(net.minecraft.core.BlockPos.containing(swept.minX, swept.minY, swept.minZ),
+                net.minecraft.core.BlockPos.containing(swept.maxX, swept.maxY, swept.maxZ))
+                || !world.getWorldBorder().isWithinBounds(swept)
+                || !world.noCollision(this, swept) || world.containsAnyLiquid(swept)
+                || !world.getBlockState(floor).isFaceSturdy(world, floor, net.minecraft.core.Direction.UP)) return;
+        getNavigation().stop();
+        teleportTo(getX()+delta.x, getY(), getZ()+delta.z);
+    }
+
+    private void hit(ServerLevel world, ServerPlayer target, HorrorKind kind) {
+        boolean landed = target.hurtServer(world, damageSources().mobAttack(this), kind.damage);
+        strikeTicks = 8;
+        animationPhase(STRIKE);
+        if (!landed) return;
+        if (kind == HorrorKind.CRAWLER) aftershock = 13;
+        if (!locksMovement(target)) HorrorManager.effect(target, switch (kind) {
+            case CRAWLER -> HorrorPayload.FALL;
+            case INTRUDER -> HorrorPayload.BREACH;
+            case MIMIC -> HorrorPayload.ECHO;
+            default -> HorrorPayload.HIT;
+        }, getId(), 18);
+        target.playSound(SoundEvents.WARDEN_ATTACK_IMPACT, .65f, kind == HorrorKind.INTRUDER ? .5f : .9f);
+    }
     private boolean isGripping(ServerPlayer player) {
         return grip > 0 && isAlive() && !isRemoved() && owner.equals(player.getUUID()) && level() == player.level()
             && player.isAlive() && !player.isSpectator() && !player.isCreative() && !player.isSleeping();
@@ -83,10 +119,12 @@ public final class SleeplessMob extends Monster {
             animationPhase(IDLE);
             return;
         }
+        HorrorKind kind = kind();
         if (cooldown > 0) cooldown--;
-        if (aftershock > 0 && --aftershock == 0 && distanceToSqr(target) < 36 && hasLineOfSight(target))
+        if (aftershock > 0 && --aftershock == 0 && distanceToSqr(target) < (kind == HorrorKind.CRAWLER ? 5.0 : 36) && hasLineOfSight(target))
             target.hurtServer(level, damageSources().mobAttack(this), 2);
         if (grip > 0) {
+            getLookControl().setLookAt(target, 90, 60);
             animationPhase(GRIP);
             if (!isGripping(target) || distanceToSqr(target) > 10 || target.distanceToSqr(anchor) > 1 || !hasLineOfSight(target)) {
                 release(level, false);
@@ -118,48 +156,58 @@ public final class SleeplessMob extends Monster {
             getNavigation().stop();
             getLookControl().setLookAt(target, 45, 45);
             if (--windup == 0) {
-                if (range <= (mimic() ? 4.5 : 6.25) && hasLineOfSight(target)) {
-                    if (mimic()) {
-                        target.hurtServer(level, damageSources().mobAttack(this), 5);
-                        strikeTicks=8;animationPhase(STRIKE);
-                    }
-                    else if (target.onGround() && !target.isPassenger() && !target.isInWater() && !locksMovement(target)) {
+                if (range <= kind.reachSquared && hasLineOfSight(target)) {
+                    if (kind == HorrorKind.WATCHER && target.onGround() && !target.isPassenger()
+                            && !target.isInWater() && !locksMovement(target)) {
                         anchor = target.position();
                         grip = 25;
                         animationPhase(GRIP);
                         GRIPS.put(owner, this);
                         target.playSound(SoundEvents.SCULK_CLICKING, .85f, .72f);
                         HorrorManager.effect(target, HorrorPayload.GRIP, getId(), grip + 3);
-                    }
+                    } else hit(level, target, kind);
                 }
-                cooldown = mimic() ? 54 : 145;
-                if(grip==0&&strikeTicks==0)animationPhase(RECOVER);
+                cooldown = kind.cooldown;
+                if (grip == 0 && strikeTicks == 0) animationPhase(RECOVER);
             }
             return;
         }
         if (tickCount % 4 != 0) return;
-        boolean hasSight = hasLineOfSight(target);
-        // The tall one waits in view at a distance. The mimic first announces fake footsteps
-        // and then accelerates if the quarry turns to investigate or gets too close.
-        boolean watched = hasSight && target.getLookAngle().dot(getEyePosition().subtract(target.getEyePosition()).normalize()) > .88;
-        if (mimic() && !closing && tickCount % 20 == 0) {
+        boolean sight = hasLineOfSight(target);
+        boolean watched = sight && target.getLookAngle().dot(getEyePosition().subtract(target.getEyePosition()).normalize()) > .88;
+        if (sight && range < 196 && tickCount % 16 == 0 && !locksMovement(target))
+            HorrorManager.effect(target, HorrorPayload.PURSUIT, getId(), 22);
+        if (kind == HorrorKind.MIMIC && !closing && tickCount % 20 == 0) {
             SoundEvents.WOOD.stepSound().ifPresent(sound -> playSound(sound, .9f, .92f));
-            seenTicks += watched ? 20 : 0;
-            closing = seenTicks >= 20 || range < 72 || tickCount >= 220;
+            closing = watched || range < 72 || tickCount >= 160;
         }
-        if (hasSight && range <= (mimic() ? 4.5 : 6.25) && cooldown == 0) {
-            windup = mimic() ? 11 : 19;
+        if (sight && range <= kind.reachSquared && cooldown == 0) {
+            windup = kind.windup;
             animationPhase(WINDUP);
             getNavigation().stop();
-            playSound(mimic() ? SoundEvents.ENDERMAN_HURT : SoundEvents.WARDEN_HEARTBEAT, .75f, .8f);
-        } else if (!mimic() && watched && range > 25) {
+            getLookControl().setLookAt(target, 90, 60);
+            playSound(switch (kind) {
+                case WATCHER -> SoundEvents.WARDEN_HEARTBEAT;
+                case MIMIC -> SoundEvents.ENDERMAN_HURT;
+                case CRAWLER -> SoundEvents.SPIDER_AMBIENT;
+                case INTRUDER -> SoundEvents.SCULK_CLICKING;
+            }, .75f, .7f);
+        } else if (kind == HorrorKind.WATCHER && watched && range > 25 && seenTicks < 16) {
+            seenTicks += 4;
             animationPhase(WATCH);
             getNavigation().stop();
             getLookControl().setLookAt(target, 35, 35);
-        } else if (tickCount % 12 == 0 && range < 48 * 48) {
-            animationPhase(mimic()&&closing?RUN:WALK);
-            getNavigation().moveTo(target, mimic() && closing ? 1.38 : mimic() ? .78 : 1.13);
-        } else if(range>=48*48){animationPhase(IDLE);getNavigation().stop();}
+        } else if (tickCount % 12 == 0 || animationPhase() == WATCH) {
+            if (kind == HorrorKind.INTRUDER && !watched && sight && tickCount % 72 == 0) slip(level, target);
+            boolean rush = switch (kind) {
+                case WATCHER -> !watched || seenTicks >= 16 || range < 36;
+                case CRAWLER -> range < 81 || tickCount % 60 < 24;
+                case INTRUDER -> range < 49;
+                case MIMIC -> closing;
+            };
+            animationPhase(rush ? RUN : WALK);
+            getNavigation().moveTo(target, rush ? 1.38 : .94);
+        }
     }
     private void release(ServerLevel level, boolean hit) {
         if (owner == null || !GRIPS.remove(owner, this)) return;

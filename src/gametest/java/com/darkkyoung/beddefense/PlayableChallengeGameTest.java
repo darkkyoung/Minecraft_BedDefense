@@ -426,7 +426,7 @@ public class PlayableChallengeGameTest {
     }
 
     /** Separate test environment avoids concurrent writes to Overworld challenge data. */
-    @GameTest(environment="beddefense-gametest:sleepless", maxTicks=110, dimension="minecraft:overworld")
+    @GameTest(environment="beddefense-gametest:sleepless", maxTicks=220, dimension="minecraft:overworld")
     public void sleeplessNightReplacesRaidAndStalkerCanGrab(GameTestHelper h) {
         ServerLevel world = h.getLevel();
         var server = world.getServer();
@@ -474,9 +474,33 @@ public class PlayableChallengeGameTest {
         h.runAfterDelay(70,()->{
             observations[0] = started[0] && !SleeplessMob.locksMovement(target);
             observations[1] = target.getHealth()<20 && target.isAlive();
-            RaidManager.run(server,"time of minecraft:overworld set 23000");
         });
-        h.runAfterDelay(75,()->{
+        // Reuse this isolated world and victim. Reset health between attacks and keep the two saved slots occupied.
+        var visitors = new HorrorKind[]{HorrorKind.CRAWLER,HorrorKind.MIMIC,HorrorKind.INTRUDER};
+        for (int j=0;j<visitors.length;j++) {
+            HorrorKind kind=visitors[j];
+            var attacker=new SleeplessMob[1];
+            int at=72+j*35;
+            h.runAfterDelay(at,()->{
+                target.setHealth(20);
+                target.setDeltaMovement(0,0,0);
+                target.teleportTo(world,pos.getX()+.5,pos.getY(),pos.getZ()+.5,Set.of(),0,0,false);
+                acknowledgeLoaded(target);
+                target.setOnGround(true);
+                var mob=HorrorRegistry.type(kind).create(world,EntitySpawnReason.EVENT);
+                mob.assign(target.getUUID(),3);
+                mob.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+2.1);
+                attacker[0]=mob;
+                h.assertTrue(world.addFreshEntity(mob),"spawn "+kind);
+            });
+            h.runAfterDelay(at+28,()->{
+                h.assertTrue(target.getHealth()<20 && target.isAlive() && !SleeplessMob.locksMovement(target),
+                    kind+" delivers damage without gripping");
+                attacker[0].discard();
+            });
+        }
+        h.runAfterDelay(179,()->RaidManager.run(server,"time of minecraft:overworld set 23000"));
+        h.runAfterDelay(185,()->{
             boolean dawn = stalker.isRemoved() && state.horror().wave==0 && state.remaining()==0;
             String diagnostics = " (ticks="+stalker.tickCount+", ground="+target.onGround()+", distance="+stalker.distanceTo(target)
                 +", health="+target.getHealth()+", grabbed="+started[0]+")";
