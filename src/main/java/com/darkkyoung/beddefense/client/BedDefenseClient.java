@@ -14,8 +14,8 @@ import net.minecraft.resources.Identifier;
 public final class BedDefenseClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        registerHorrorRenderer("threshold_stalker", context -> new HorrorRenderer(context, true));
-        registerHorrorRenderer("footstep_mimic", context -> new HorrorRenderer(context, false));
+        for (var kind : com.darkkyoung.beddefense.HorrorKind.values())
+            registerHorrorRenderer(kind.id, context -> new HorrorRenderer(context, kind));
         ClientPlayNetworking.registerGlobalReceiver(com.darkkyoung.beddefense.network.HorrorPayload.TYPE,
             (payload, context) -> context.client().execute(() -> HorrorCues.receive(payload, context.client())));
         // Reuse vanilla beam renderer, but our block entity has no pyramid/effect ticker.

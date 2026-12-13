@@ -125,6 +125,7 @@ public class ClientHudGameTest implements FabricClientGameTest {
             // Actual client registry + entity rendering + short self-expiring FX packet.
             // The separate server GameTest covers movement and damage authority.
             context.runOnClient(mc->mc.gui.hud.clearTitles());
+            context.runOnClient(mc->mc.gui.hud.getChat().clearMessages(false));
             int[] shotEntity = new int[1];
             world.getServer().runOnServer(server->{
                 var level=server.overworld();
@@ -132,7 +133,11 @@ public class ClientHudGameTest implements FabricClientGameTest {
                 var mob=HorrorRegistry.TALL_ONE.create(level,net.minecraft.world.entity.EntitySpawnReason.EVENT);
                 if (mob == null) throw new AssertionError("Horror entity not registered");
                 var facing=player.getDirection();
-                mob.setPos(player.getX()+facing.getStepX()*2.2,player.getY(),player.getZ()+facing.getStepZ()*2.2);
+                mob.setPos(player.getX()+facing.getStepX()*2.35,player.getY(),player.getZ()+facing.getStepZ()*2.35);
+                float yaw=facing.toYRot()+180;
+                mob.setYRot(yaw);
+                mob.setYHeadRot(yaw);
+                mob.setYBodyRot(yaw);
                 mob.setNoAi(true);
                 mob.setNoGravity(true);
                 if (!level.addFreshEntity(mob)) throw new AssertionError("Could not add client renderer fixture");
@@ -142,22 +147,58 @@ public class ClientHudGameTest implements FabricClientGameTest {
             });
             context.waitFor(mc->mc.level.getEntity(shotEntity[0]) instanceof SleeplessMob);
             context.waitTicks(6);
-            context.takeScreenshot("alpha18-threshold-stalker-idle");
+            context.takeScreenshot("alpha19-watcher-idle");
             world.getServer().runOnServer(server->((SleeplessMob)server.overworld().getEntity(shotEntity[0])).animationPhase(SleeplessMob.WINDUP));
             context.waitFor(mc->((SleeplessMob)mc.level.getEntity(shotEntity[0])).animationPhase()==SleeplessMob.WINDUP);
             context.waitTicks(12);
-            context.takeScreenshot("alpha18-threshold-stalker-windup");
+            context.takeScreenshot("alpha19-watcher-windup");
             world.getServer().runOnServer(server->((SleeplessMob)server.overworld().getEntity(shotEntity[0])).animationPhase(SleeplessMob.GRIP));
             context.waitFor(mc->((SleeplessMob)mc.level.getEntity(shotEntity[0])).animationPhase()==SleeplessMob.GRIP);
             context.waitTicks(5);
-            context.takeScreenshot("alpha18-threshold-stalker-grip");
+            context.takeScreenshot("alpha19-watcher-grip");
             world.getServer().runOnServer(server->HorrorManager.effect(server.getPlayerList().getPlayers().getFirst(),
                 com.darkkyoung.beddefense.network.HorrorPayload.GRIP,shotEntity[0],60));
             context.waitFor(mc->com.darkkyoung.beddefense.client.HorrorCues.movementLocked());
-            context.takeScreenshot("alpha16-grip-closeup");
+            context.waitTicks(18);
+            context.runOnClient(mc->{
+                if (!mc.gameRenderer.getAppliedPostEffects().contains(com.darkkyoung.beddefense.client.HorrorCues.MONO))
+                    throw new AssertionError("Grip post effect not applied");
+            });
+            context.takeScreenshot("alpha19-watcher-grip-closeup");
             world.getServer().runOnServer(server->HorrorManager.effect(server.getPlayerList().getPlayers().getFirst(),
                 com.darkkyoung.beddefense.network.HorrorPayload.CLEAR,shotEntity[0],0));
             context.waitFor(mc->!com.darkkyoung.beddefense.client.HorrorCues.movementLocked());
+            context.waitTicks(4);
+            context.runOnClient(mc->{
+                if (mc.gameRenderer.getAppliedPostEffects().contains(com.darkkyoung.beddefense.client.HorrorCues.MONO))
+                    throw new AssertionError("Grip effect outlived its release packet");
+            });
+            for (HorrorKind kind : new HorrorKind[]{HorrorKind.CRAWLER,HorrorKind.MIMIC,HorrorKind.INTRUDER}) {
+                world.getServer().runOnServer(server->{
+                    var level=server.overworld();
+                    var player=server.getPlayerList().getPlayers().getFirst();
+                    var previous=level.getEntity(shotEntity[0]);
+                    var mob=HorrorRegistry.type(kind).create(level,net.minecraft.world.entity.EntitySpawnReason.EVENT);
+                    if (mob==null || previous==null) throw new AssertionError("Missing horror fixture");
+                    mob.setPos(previous.position());
+                    float yaw=previous.getYRot();
+                    previous.discard();
+                    mob.setYRot(yaw);
+                    mob.setYHeadRot(yaw);
+                    mob.setYBodyRot(yaw);
+                    mob.setNoGravity(true);
+                    mob.setNoAi(true);
+                    mob.animationPhase(SleeplessMob.RUN);
+                    if (!level.addFreshEntity(mob)) throw new AssertionError("Missing "+kind);
+                    shotEntity[0]=mob.getId();
+                    player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,mob,
+                        net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES);
+                });
+                context.waitFor(mc->mc.level.getEntity(shotEntity[0]) instanceof SleeplessMob mob
+                    && mob.kind()==kind && mob.animationPhase()==SleeplessMob.RUN);
+                context.waitTicks(6);
+                context.takeScreenshot("alpha19-"+kind.id+"-run");
+            }
         }
     }
     private static String title(net.minecraft.client.Minecraft mc){

@@ -8,6 +8,18 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HorrorNightTest {
+    @Test void twoDistinctVisitorsPerNightAndAllFourAcrossTwoNights() {
+        var kinds=java.util.EnumSet.noneOf(HorrorKind.class);
+        for (int day=3;day<=6;day++) {
+            var first=HorrorKind.visitor(day,1);
+            var second=HorrorKind.visitor(day,2);
+            assertNotEquals(first,second);
+            if(day<=4){kinds.add(first);kinds.add(second);}
+            assertEquals(first,HorrorKind.visitor(day+4,1));
+            assertEquals(second,HorrorKind.visitor(day+4,2));
+        }
+        assertEquals(java.util.EnumSet.allOf(HorrorKind.class),kinds);
+    }
     @Test void thirdConsecutiveNightAndNoDoubleCount() {
         UUID player = UUID.randomUUID(), teammate = UUID.randomUUID();
         HorrorNight night = new HorrorNight();

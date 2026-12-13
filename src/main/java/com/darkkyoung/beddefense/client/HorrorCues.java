@@ -6,8 +6,8 @@ import java.nio.file.Path;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
-import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
+import net.minecraft.resources.Identifier;
+import com.darkkyoung.beddefense.SleeplessMob;
 import net.minecraft.network.chat.Component;
 
 public final class HorrorCues {
@@ -16,16 +16,15 @@ public final class HorrorCues {
     private static Mode mode = load();
     private static int effect, entityId, ticks, initial;
     private static net.minecraft.client.multiplayer.ClientLevel level;
-    private static net.minecraft.client.player.LocalPlayer savedPlayer;
-    private static float yaw, pitch;
-
+    public static final Identifier MONO = Identifier.fromNamespaceAndPath("beddefense","sleepless");
+    private static int pursuit;
+    private static float pressure;
     private HorrorCues() {}
     private static Mode load() {
         try { return Mode.valueOf(Files.readString(CONFIG).strip()); }
         catch (java.io.IOException | IllegalArgumentException ignored) { return Mode.FULL; }
     }
     static void toggle(Minecraft client) {
-        restore();
         mode = Mode.values()[(mode.ordinal() + 1) % Mode.values().length];
         try { Files.createDirectories(CONFIG.getParent()); Files.writeString(CONFIG, mode.name()); }
         catch (java.io.IOException ignored) {}
@@ -33,72 +32,97 @@ public final class HorrorCues {
     }
     static void receive(HorrorPayload payload, Minecraft client) {
         if (client.player == null || client.level == null) return;
-        restore();
+        if (payload.phase() == HorrorPayload.PURSUIT) {
+            pursuit = 22;
+            level = client.level;
+            return;
+        }
+        if (movementLocked() && entityId != payload.entityId() && payload.phase()!=HorrorPayload.GRIP) return;
+        if (payload.phase()==HorrorPayload.CLEAR && entityId!=payload.entityId()) return;
         effect = payload.phase();
         entityId = payload.entityId();
         initial = ticks = Math.clamp(payload.ticks(), 0, 80);
         level = client.level;
     }
+
     public static boolean movementLocked() { return effect == HorrorPayload.GRIP && ticks > 0; }
+
     static void tick(Minecraft client) {
-        if (client.player == null || !client.player.isAlive() || level != client.level || ticks <= 0) {
-            restore();
-            effect = ticks = 0;
+        if (client.player == null || !client.player.isAlive() || level != client.level || client.level == null) {
+            effect = pursuit = ticks = 0;
+            pressure = 0;
             level = null;
             return;
         }
-        if (effect == HorrorPayload.GRIP && mode == Mode.FULL && client.gui.screen() == null) {
-            var mob = client.level.getEntity(entityId);
-            if (mob != null && mob.distanceToSqr(client.player) < 16) {
-                if (savedPlayer == null) {
-                    savedPlayer = client.player; yaw = savedPlayer.getYRot(); pitch = savedPlayer.getXRot();
-                }
-                savedPlayer.lookAt(Anchor.EYES, mob.getEyePosition());
-            } else if (savedPlayer != null) restore();
-        }
-        if (--ticks == 0) restore();
+        if (pursuit > 0) pursuit--;
+        pressure = Math.clamp(pressure+(pursuit>0?.1f:-.055f),0,1);
+        if (ticks > 0 && --ticks == 0) effect = 0;
+        if (movementLocked() && !(client.level.getEntity(entityId) instanceof SleeplessMob mob && mob.isAlive()))
+            effect = ticks = 0;
     }
-    private static void restore() {
-        if (savedPlayer == null) return;
-        if (savedPlayer.isAlive() && Minecraft.getInstance().player == savedPlayer && Minecraft.getInstance().level == level) {
-            savedPlayer.setYRot(yaw);
-            savedPlayer.setXRot(pitch);
-        }
-        savedPlayer = null;
+
+    public static boolean full() {
+        if (mode != Mode.FULL || level == null) return false;
+        var mc=Minecraft.getInstance();
+        return mc.level==level && mc.player!=null && mc.player.isAlive() && mc.gui.screen()==null
+            && mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity()==mc.player;
     }
+
+    public static boolean monochrome() { return full() && (pressure>.6f || movementLocked() || impact()); }
+    private static boolean impact() { return ticks>0 && effect>=HorrorPayload.HIT && effect!=HorrorPayload.PURSUIT; }
+    public static SleeplessMob captor() {
+        if (!movementLocked() || !full()) return null;
+        return level.getEntity(entityId) instanceof SleeplessMob mob && mob.isAlive()
+            && mob.distanceToSqr(Minecraft.getInstance().player)<16 ? mob : null;
+    }
+    public static float zoom(float partial) {
+        float p=Math.clamp((initial-ticks+partial)/17f,0,1);
+        return p*p*(3-2*p);
+    }
+    public static float fov(float base, float partial) {
+        var mob=captor();
+        if (mob!=null) {
+            float distance=mob.distanceTo(Minecraft.getInstance().player);
+            float close=(float)Math.toDegrees(2*Math.atan(.36/Math.max(.25,distance-.2)));
+            return base+(Math.min(base,Math.max(close,15))-base)*zoom(partial);
+        }
+        if (!full()) return base;
+        return Math.max(1f,base+pressure*4-(impact()?(effect==HorrorPayload.BREACH?21:8)*ticks/initial:0));
+    }
+    public static float jolt() {
+        if (!full() || !impact()) return 0;
+        return (effect==HorrorPayload.FALL?13f:effect==HorrorPayload.ECHO?-6f:4f)*ticks/initial;
+    }
+
     static void render(GuiGraphicsExtractor gui) {
-        if (ticks <= 0 || mode == Mode.OFF) return;
-        int w = gui.guiWidth(), h = gui.guiHeight();
-        if (effect == HorrorPayload.OMEN) {
-            int alpha = 22 * ticks / Math.max(1, initial);
-            gui.fill(0, 0, w, h, (alpha << 24) | 0x102D3F);
-        } else if (effect == HorrorPayload.GRIP) {
-            gui.fill(0, 0, w, h, mode == Mode.FULL ? 0x730A0B10 : 0x36131018);
-            if (mode != Mode.FULL) return;
-            float progress=1f-ticks/(float)Math.max(1,initial);
-            float zoom=Math.clamp(progress*2.4f,0f,1f);
-            zoom=zoom*zoom*(3f-2f*zoom);
-            int size = Math.max(24, Math.round(Math.min(w,h)*(.28f+.50f*zoom)));
-            int offsetX=Math.round((float)Math.sin(ticks*.83f)*2f*zoom);
-            int offsetY=Math.round((float)Math.sin(ticks*.46f)*2f*zoom);
-            gui.blit(GuiPipeline.TEXTURED, HorrorRenderer.STALKER, (w - size) / 2+offsetX, (h - size) / 2+offsetY,
-                8, 8, size, size, 8, 8, 64, 64);
-            // Sparse scanlines move once every eight ticks, with no full-bright flashing.
-            for (int i = 0; i < 8; i++) {
-                int y = Math.floorMod(i * 53 + (ticks / 8) * 19, h);
-                gui.fill(0, y, w, y + 1, 0x259CABC1);
+        if (mode==Mode.OFF || level==null || (ticks<=0 && pressure==0)) return;
+        int w=gui.guiWidth(), h=gui.guiHeight();
+        boolean strong=full();
+        float intensity=monochrome()?0:Math.max(pressure*.48f, movementLocked()?.88f:effect==HorrorPayload.OMEN?.25f:0);
+        for (int i=0; i<10 && intensity>0; i++) {
+            int a=Math.round((strong?64:22)*intensity*(10-i)/10);
+            int x=Math.max(1,w*(i+1)/65), y=Math.max(1,h*(i+1)/60);
+            gui.fill(0,0,w,y,a<<24);
+            gui.fill(0,h-y,w,h,a<<24);
+            gui.fill(0,y,x,h-y,a<<24);
+            gui.fill(w-x,y,w,h-y,a<<24);
+        }
+        if (strong && (movementLocked() || impact())) {
+            for(int i=0;i<13;i++) {
+                int y=Math.floorMod(i*53+(ticks/3)*19,Math.max(1,h));
+                int x=Math.floorMod(i*83+ticks*9,Math.max(1,w));
+                gui.fill(x,y,Math.min(w,x+w/3),y+1,0x32979797);
             }
-        } else if (effect == HorrorPayload.HIT) {
-            int alpha = (mode == Mode.FULL ? 152 : 58) * ticks / Math.max(1, initial);
-            int color = (alpha << 24) | 0x852328;
-            gui.fill(0, 0, w, 5, color);
-            gui.fill(0, h - 8, w, h, color);
-            gui.fill(0, 5, 6, h - 8, color);
-            gui.fill(w - 6, 5, w, h - 8, color);
-            if (mode == Mode.FULL) {
-                gui.fill(w / 8, h - 20, w / 8 + 3, h, color);
-                gui.fill((w * 7) / 8, h - 28, (w * 7) / 8 + 4, h, color);
-            }
+        }
+        if (!impact()) return;
+        int color=((strong?154:58)*ticks/initial<<24)|0x76111B;
+        gui.fill(0,0,w,5,color);
+        gui.fill(0,h-7,w,h,color);
+        for (int i=0;i<24;i++) {
+            int x=(i*73%101)*w/101;
+            int length=(i*19%27)+5;
+            gui.fill(x,0,x+2,length,color);
+            gui.fill(w-x-3,h-length/2,w-x,h,color);
         }
     }
 }
