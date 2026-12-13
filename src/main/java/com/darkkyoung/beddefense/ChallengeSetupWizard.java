@@ -33,6 +33,7 @@ public final class ChallengeSetupWizard {
         String difficulty = "보통";
         boolean resetTime = false;
         int raidPeriod = 1;
+        boolean customPeriod = false;
         int countdown = -1;
         int lastSecond = -1;
         final Map<UUID, GameType> previousGameModes = new HashMap<>();
@@ -60,7 +61,7 @@ public final class ChallengeSetupWizard {
         if (previous != null) restoreGameModes(server,previous);
         Session session = new Session(player.getUUID());
         ChallengeOptionsData saved=ChallengeOptionsData.get(server.overworld());
-        session.difficulty=saved.difficulty();session.resetTime=saved.resetWorldClock();session.raidPeriod=saved.raidPeriod();
+        session.difficulty=saved.difficulty();session.resetTime=saved.resetWorldClock();session.raidPeriod=saved.raidPeriod();session.customPeriod=saved.customPeriod();
         SESSIONS.put(server, session);
         show(player, session);
         return true;
@@ -84,14 +85,26 @@ public final class ChallengeSetupWizard {
     }
     public static boolean setInterval(MinecraftServer server, ServerPlayer player, int interval) {
         Session s = controlled(server, player);
-        if (s == null || !RaidSchedule.valid(interval)) return false;
+        if (s == null || !RaidSchedule.validNew(interval)) return false;
         s.raidPeriod = interval;
+        s.customPeriod = !RaidSchedule.preset(interval);
         persist(server,s);
         show(player,s);
         return true;
     }
     public static boolean manual(MinecraftServer server, ServerPlayer player) {
-        return setInterval(server,player,0);
+        Session s=controlled(server,player);
+        if(s==null)return false;
+        s.customPeriod=true;
+        persist(server,s);show(player,s);
+        return true;
+    }
+    public static boolean adjustPeriod(MinecraftServer server,ServerPlayer player,int delta){
+        Session s=controlled(server,player);
+        if(s==null||!s.customPeriod||!RaidSchedule.validDelta(delta))return false;
+        s.raidPeriod=RaidSchedule.adjust(s.raidPeriod,delta);
+        persist(server,s);show(player,s);
+        return true;
     }
     public static boolean cancel(MinecraftServer server, ServerPlayer player) {
         Session s = controlled(server,player);
@@ -161,7 +174,7 @@ public final class ChallengeSetupWizard {
                     return;
                 }
             }
-            ChallengeOptionsData.get(server.overworld()).updatePeriod(s.difficulty, s.resetTime, s.raidPeriod);
+            ChallengeOptionsData.get(server.overworld()).updatePeriod(s.difficulty, s.resetTime, s.raidPeriod, s.customPeriod);
             // startNow commits challenge state first, then clears inventory and switches to
             // Survival before displaying the "시작!" title. Failed starts restore prior modes.
             try {
@@ -230,7 +243,7 @@ public final class ChallengeSetupWizard {
     }
 
     private static void persist(MinecraftServer server,Session s) {
-        ChallengeOptionsData.get(server.overworld()).updatePeriod(s.difficulty,s.resetTime,s.raidPeriod);
+        ChallengeOptionsData.get(server.overworld()).updatePeriod(s.difficulty,s.resetTime,s.raidPeriod,s.customPeriod);
     }
     private static Session controlled(MinecraftServer server, ServerPlayer player) {
         Session s=SESSIONS.get(server);
@@ -272,12 +285,20 @@ public final class ChallengeSetupWizard {
                 .append(choice("[1일차 아침으로 초기화]","/beddefense setup time reset",s.resetTime)));
         player.sendSystemMessage(Component.literal(" "));
         player.sendSystemMessage(Component.literal("§f레이드 주기: §e"+RaidSchedule.label(s.raidPeriod)));
-        player.sendSystemMessage(choice(" [1일마다] ","/beddefense setup period 1",s.raidPeriod==1)
-                .append(choice("[3일마다] ","/beddefense setup period 3",s.raidPeriod==3))
-                .append(choice("[5일마다] ","/beddefense setup period 5",s.raidPeriod==5))
-                .append(choice("[10일마다] ","/beddefense setup period 10",s.raidPeriod==10))
-                .append(choice("[수동]","/beddefense setup manual",s.raidPeriod==0)));
-        if(s.raidPeriod==0)player.sendSystemMessage(Component.literal("§7밤에 /beddefense raid 로 시작합니다."));
+        player.sendSystemMessage(choice(" [1일마다] ","/beddefense setup period 1",!s.customPeriod&&s.raidPeriod==1)
+                .append(choice("[3일마다] ","/beddefense setup period 3",!s.customPeriod&&s.raidPeriod==3))
+                .append(choice("[5일마다] ","/beddefense setup period 5",!s.customPeriod&&s.raidPeriod==5))
+                .append(choice("[10일마다] ","/beddefense setup period 10",!s.customPeriod&&s.raidPeriod==10))
+                .append(choice("[수동]","/beddefense setup manual",s.customPeriod)));
+        if(s.customPeriod){
+            player.sendSystemMessage(choice(" [-10] ","/beddefense setup adjust -10",false)
+                    .append(choice("[-5] ","/beddefense setup adjust -5",false))
+                    .append(choice("[-1] ","/beddefense setup adjust -1",false))
+                    .append(Component.literal("§e§l "+s.raidPeriod+" §r"))
+                    .append(choice("[+1] ","/beddefense setup adjust 1",false))
+                    .append(choice("[+5] ","/beddefense setup adjust 5",false))
+                    .append(choice("[+10]","/beddefense setup adjust 10",false)));
+        }
         player.sendSystemMessage(Component.literal(" "));
         player.sendSystemMessage(confirmStartButton()
                 .append(choice("[취소]","/beddefense setup cancel",false)));

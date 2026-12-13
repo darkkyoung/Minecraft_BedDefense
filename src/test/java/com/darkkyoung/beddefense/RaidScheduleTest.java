@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class RaidScheduleTest {
     @Test void scheduledDaysAndManual(){
-        for(int period:new int[]{1,3,5,10}){
+        for(int period=1;period<=100;period++){
             for(int day=1;day<=100;day++){
                 assertEquals(day%period==0,RaidSchedule.automatic(period,day));
                 assertEquals(day,RaidSchedule.roster(day,period,100));
@@ -24,7 +24,18 @@ class RaidScheduleTest {
         assertEquals(3,ChallengeData.CODEC.parse(JsonOps.INSTANCE,encoded).getOrThrow().raidPeriod());
         encoded.remove("raid_period");
         assertEquals(-1,ChallengeData.CODEC.parse(JsonOps.INSTANCE,encoded).getOrThrow().raidPeriod());
-        assertFalse(new ChallengeData().start(0,0,5,2));
+        assertTrue(new ChallengeData().start(0,0,5,2));
+        assertFalse(new ChallengeData().start(0,0,5,0));
+        assertFalse(new ChallengeData().start(0,0,5,101));
+    }
+    @Test void customPeriodClampsAndValidatesDeltas(){
+        assertEquals(1,RaidSchedule.adjust(3,-10));
+        assertEquals(100,RaidSchedule.adjust(96,10));
+        assertEquals(7,RaidSchedule.adjust(6,1));
+        assertTrue(RaidSchedule.validDelta(-10));
+        assertTrue(RaidSchedule.validDelta(5));
+        assertFalse(RaidSchedule.validDelta(2));
+        assertFalse(RaidSchedule.preset(7));
     }
     @Test void nightlyDecisionSurvivesReloadEvenWithoutNormalRaid(){
         var night=new HorrorNight();night.decidedDay=2;

@@ -75,8 +75,13 @@ public final class HorrorCues {
         } else if (effect == HorrorPayload.GRIP) {
             gui.fill(0, 0, w, h, mode == Mode.FULL ? 0x730A0B10 : 0x36131018);
             if (mode != Mode.FULL) return;
-            int size = Math.max(24, Math.min(w, h) * 3 / 5);
-            gui.blit(GuiPipeline.TEXTURED, HorrorRenderer.STALKER, (w - size) / 2, (h - size) / 2,
+            float progress=1f-ticks/(float)Math.max(1,initial);
+            float zoom=Math.clamp(progress*2.4f,0f,1f);
+            zoom=zoom*zoom*(3f-2f*zoom);
+            int size = Math.max(24, Math.round(Math.min(w,h)*(.28f+.50f*zoom)));
+            int offsetX=Math.round((float)Math.sin(ticks*.83f)*2f*zoom);
+            int offsetY=Math.round((float)Math.sin(ticks*.46f)*2f*zoom);
+            gui.blit(GuiPipeline.TEXTURED, HorrorRenderer.STALKER, (w - size) / 2+offsetX, (h - size) / 2+offsetY,
                 8, 8, size, size, 8, 8, 64, 64);
             // Sparse scanlines move once every eight ticks, with no full-bright flashing.
             for (int i = 0; i < 8; i++) {

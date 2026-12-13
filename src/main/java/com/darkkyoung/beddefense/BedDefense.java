@@ -96,11 +96,15 @@ public final class BedDefense implements ModInitializer {
                                         .then(Commands.literal("reset").executes(ctx ->
                                                 bool(ChallengeSetupWizard.setTime(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException(),true)))))
                                 .then(Commands.literal("period")
-                                        .then(Commands.argument("days",IntegerArgument.integer(1,10)).executes(ctx ->
+                                        .then(Commands.argument("days",IntegerArgument.integer(1,100)).executes(ctx ->
                                                 bool(ChallengeSetupWizard.setInterval(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException(),
                                                         IntegerArgument.getInteger(ctx,"days"))))))
                                 .then(Commands.literal("manual").executes(ctx ->
                                         bool(ChallengeSetupWizard.manual(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException()))))
+                                .then(Commands.literal("adjust")
+                                        .then(Commands.argument("delta",IntegerArgument.integer(-10,10)).executes(ctx ->
+                                                bool(ChallengeSetupWizard.adjustPeriod(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException(),
+                                                        IntegerArgument.getInteger(ctx,"delta"))))))
                                 .then(Commands.literal("confirm").executes(ctx ->
                                         bool(ChallengeSetupWizard.confirm(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException()))))
                                 .then(Commands.literal("cancel").executes(ctx ->

@@ -4,6 +4,9 @@ import com.darkkyoung.beddefense.network.HorrorPayload;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -17,6 +20,11 @@ import net.minecraft.world.phys.Vec3;
 /** No vanilla target selector, raid ledger, bed attacks, block breaking, or compulsory death. */
 public final class SleeplessMob extends Monster {
     private static final Map<UUID, SleeplessMob> GRIPS = new HashMap<>();
+    public static final int IDLE=0, WATCH=1, WALK=2, RUN=3, WINDUP=4, GRIP=5, STRIKE=6, RECOVER=7;
+    private static final EntityDataAccessor<Integer> ANIMATION =
+        SynchedEntityData.defineId(SleeplessMob.class, EntityDataSerializers.INT);
+    private int observedPhase=-1, observedTick;
+    private int strikeTicks;
     private UUID owner;
     private int wave;
     private int cooldown, windup, grip, aftershock, seenTicks;
@@ -24,6 +32,17 @@ public final class SleeplessMob extends Monster {
     private boolean closing;
 
     SleeplessMob(EntityType<? extends SleeplessMob> type, Level level) { super(type, level); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder){
+        super.defineSynchedData(builder);
+        builder.define(ANIMATION,IDLE);
+    }
+    public int animationPhase(){return entityData.get(ANIMATION);}
+    void animationPhase(int phase){if(animationPhase()!=phase)entityData.set(ANIMATION,phase);}
+    public float animationAge(float partial){
+        int phase=animationPhase();
+        if(phase!=observedPhase){observedPhase=phase;observedTick=tickCount;}
+        return Math.max(0,tickCount-observedTick+partial);
+    }
     void assign(UUID player, int day) { owner = player; wave = day; setPersistenceRequired(); }
     private boolean mimic() { return getType() == HorrorRegistry.MIMIC; }
     private boolean isGripping(ServerPlayer player) {
@@ -59,14 +78,16 @@ public final class SleeplessMob extends Monster {
         var target = level.getServer().getPlayerList().getPlayer(owner);
         if (target == null || target.level() != level || target.isSleeping() || !HorrorManager.eligible(target, challenge)) {
             getNavigation().stop();
-            windup = aftershock = 0;
+            windup = aftershock = strikeTicks = 0;
             release(level, false);
+            animationPhase(IDLE);
             return;
         }
         if (cooldown > 0) cooldown--;
         if (aftershock > 0 && --aftershock == 0 && distanceToSqr(target) < 36 && hasLineOfSight(target))
             target.hurtServer(level, damageSources().mobAttack(this), 2);
         if (grip > 0) {
+            animationPhase(GRIP);
             if (!isGripping(target) || distanceToSqr(target) > 10 || target.distanceToSqr(anchor) > 1 || !hasLineOfSight(target)) {
                 release(level, false);
                 return;
@@ -78,26 +99,41 @@ public final class SleeplessMob extends Monster {
                 target.hurtServer(level, damageSources().mobAttack(this), 8);
                 boolean wounded = target.getHealth() < health;
                 release(level, wounded);
+                strikeTicks=8;
+                animationPhase(STRIKE);
                 if (wounded && target.isAlive()) aftershock = 24;
             }
             return;
         }
+        if(strikeTicks>0){
+            getNavigation().stop();
+            getLookControl().setLookAt(target,45,45);
+            animationPhase(STRIKE);
+            if(--strikeTicks==0)animationPhase(RECOVER);
+            return;
+        }
         double range = distanceToSqr(target);
         if (windup > 0) {
+            animationPhase(WINDUP);
             getNavigation().stop();
             getLookControl().setLookAt(target, 45, 45);
             if (--windup == 0) {
                 if (range <= (mimic() ? 4.5 : 6.25) && hasLineOfSight(target)) {
-                    if (mimic()) target.hurtServer(level, damageSources().mobAttack(this), 5);
+                    if (mimic()) {
+                        target.hurtServer(level, damageSources().mobAttack(this), 5);
+                        strikeTicks=8;animationPhase(STRIKE);
+                    }
                     else if (target.onGround() && !target.isPassenger() && !target.isInWater() && !locksMovement(target)) {
                         anchor = target.position();
                         grip = 25;
+                        animationPhase(GRIP);
                         GRIPS.put(owner, this);
                         target.playSound(SoundEvents.SCULK_CLICKING, .85f, .72f);
                         HorrorManager.effect(target, HorrorPayload.GRIP, getId(), grip + 3);
                     }
                 }
                 cooldown = mimic() ? 54 : 145;
+                if(grip==0&&strikeTicks==0)animationPhase(RECOVER);
             }
             return;
         }
@@ -113,19 +149,23 @@ public final class SleeplessMob extends Monster {
         }
         if (hasSight && range <= (mimic() ? 4.5 : 6.25) && cooldown == 0) {
             windup = mimic() ? 11 : 19;
+            animationPhase(WINDUP);
             getNavigation().stop();
             playSound(mimic() ? SoundEvents.ENDERMAN_HURT : SoundEvents.WARDEN_HEARTBEAT, .75f, .8f);
         } else if (!mimic() && watched && range > 25) {
+            animationPhase(WATCH);
             getNavigation().stop();
             getLookControl().setLookAt(target, 35, 35);
         } else if (tickCount % 12 == 0 && range < 48 * 48) {
+            animationPhase(mimic()&&closing?RUN:WALK);
             getNavigation().moveTo(target, mimic() && closing ? 1.38 : mimic() ? .78 : 1.13);
-        }
+        } else if(range>=48*48){animationPhase(IDLE);getNavigation().stop();}
     }
     private void release(ServerLevel level, boolean hit) {
         if (owner == null || !GRIPS.remove(owner, this)) return;
         grip = 0;
         anchor = null;
+        animationPhase(hit?STRIKE:RECOVER);
         ServerPlayer target = level.getServer().getPlayerList().getPlayer(owner);
         if (target == null) return;
         HorrorManager.effect(target, hit ? HorrorPayload.HIT : HorrorPayload.CLEAR, getId(), hit ? 32 : 0);

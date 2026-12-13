@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-alpha.18+26.4 — Custom raid period and horror motion
+- Manual setup is a custom automatic interval of 1–100 days, with -10/-5/-1 and +1/+5/+10. Persist the selection; preserve active Alpha.17 manual-command runs.
+- Synchronized horror AI phases and distinct proportional rigs with watch, locomotion, windup, grab, strike and recovery motion; progressive close-up. Existing attack damage, bed rules and reduced/off FX retained.
+
+
 ## 0.2.0-alpha.17+26.4 — Raid period and operator test powers
 - New runs select actual ordinary raid days 1/3/5/10 or manual; legacy active runs keep their nightly roster stride. Horror decisions remain nightly.
 - Manual mode starts one normal raid per eligible night through `/beddefense raid` unless a horror event takes priority.
