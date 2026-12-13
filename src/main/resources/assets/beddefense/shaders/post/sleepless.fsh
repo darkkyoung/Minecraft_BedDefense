@@ -17,6 +17,7 @@ void main() {
     float luma = dot(rgb, vec3(0.24, 0.67, 0.09));
     vec2 p = uv - 0.5;
     float grain = fract(sin(dot(floor(uv*InSize*0.5),vec2(12.131,78.21)))*3457.71);
-    float level = luma * (1.15 - dot(p,p)) + (grain - 0.5) * 0.035;
+    float vignette = 1.0 - 0.86 * smoothstep(0.055, 0.43, dot(p,p));
+    float level = (luma * 1.08 + (grain - 0.5) * 0.046) * vignette;
     fragColor = vec4(vec3(level),1.0);
 }

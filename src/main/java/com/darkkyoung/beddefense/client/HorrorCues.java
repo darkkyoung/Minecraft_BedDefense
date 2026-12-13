@@ -98,7 +98,7 @@ public final class HorrorCues {
         if (mode==Mode.OFF || level==null || (ticks<=0 && pressure==0)) return;
         int w=gui.guiWidth(), h=gui.guiHeight();
         boolean strong=full();
-        float intensity=Math.max(pressure*.48f, movementLocked()?.88f:effect==HorrorPayload.OMEN?.25f:0);
+        float intensity=monochrome()?0:Math.max(pressure*.48f, movementLocked()?.88f:effect==HorrorPayload.OMEN?.25f:0);
         for (int i=0; i<10 && intensity>0; i++) {
             int a=Math.round((strong?64:22)*intensity*(10-i)/10);
             int x=Math.max(1,w*(i+1)/65), y=Math.max(1,h*(i+1)/60);
