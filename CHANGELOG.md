@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.2.0-alpha.25+26.4 — Introduction polish
+- Replace the long post-start announcement with a single Korean hint.
 - Explain the bed-targeting raid, sole respawn bed and hardcore risk in the graphical introduction and legacy welcome. Preserve mystery around the horror encounters; no explicit day or probability in player-facing introductory text. No game-rule changes.
 
 

@@ -28,7 +28,7 @@ class ChallengeRulesTest {
         var visible=lines.stream().map(net.minecraft.network.chat.Component::getString)
                 .map(value->value.replaceAll("§[0-9a-fk-or]","")).toList();
         int greeting=visible.indexOf("베드 디펜스에 오신 것을 환영합니다!");
-        int intro=visible.indexOf("낮에는 탐험하고, 밤에는 몬스터의 습격으로부터 침대를 지키는 100일 생존 챌린지입니다.");
+        int intro=visible.indexOf("밤이 되면 몬스터들이 당신의 침대를 부수러 옵니다.");
         int start=-1;
         for(int i=0;i<visible.size();i++)if(visible.get(i).contains("[게임 시작]")){start=i;break;}
         assertTrue(greeting>=0 && intro>greeting && start>intro,
@@ -36,6 +36,9 @@ class ChallengeRulesTest {
         assertTrue(lines.get(start).getStyle().isBold());
         assertInstanceOf(net.minecraft.network.chat.ClickEvent.RunCommand.class,
                 lines.get(start).getStyle().getClickEvent());
+    }
+    @Test void startHintIsShortAndDoesNotRevealHorror(){
+        assertEquals("밤이 오기 전에 침대를 만드세요!",ChallengeMenu.startHint().getString());
     }
     @Test void confirmActionUsesBoldPaleLimeNotInactiveGray(){
         var button=ChallengeSetupWizard.confirmStartButton();

@@ -147,8 +147,12 @@ public final class ChallengeMenu {
         RaidManager.run(server,"execute as @a at @s run playsound minecraft:entity.player.levelup master @s ~ ~ ~ 1 1");
         server.getPlayerList().broadcastSystemMessage(
                 Component.literal("§a§l[베드 디펜스] §f챌린지 시작! §7(1일차 · 00:00:00)"), false);
-        if (data.sleeplessHorror()) server.getPlayerList().broadcastSystemMessage(Component.translatable("beddefense.horror.rules"), false);
+        server.getPlayerList().broadcastSystemMessage(startHint(), false);
         return true;
+    }
+
+    static Component startHint() {
+        return Component.literal("밤이 오기 전에 침대를 만드세요!").withStyle(ChatFormatting.GOLD);
     }
 
     public static void status(ServerPlayer player, MinecraftServer server) {

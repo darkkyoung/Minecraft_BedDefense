@@ -129,3 +129,5 @@ Modern client receives a separate server menu snapshot payload; welcome, help, s
 
 ## Alpha.25 presentation-only polish
 The opening introduction and horror rules translation describe the bed-targeting raid, respawn and hardcore risk, and imply an unknown presence after sleepless nights. Exact horror thresholds and probabilities remain in developer documentation, not introductory UI. No gameplay or save changes.
+
+The committed start retains its existing challenge-start announcement and sends a single gold Korean hint: 밤이 오기 전에 침대를 만드세요! Horror hints remain in the introduction, not the post-start announcement.
