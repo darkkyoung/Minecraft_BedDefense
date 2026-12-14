@@ -24,8 +24,8 @@ class HorrorNightTest {
         for(int day=1;day<=3;day++){night.evaluate(a,day);night.evaluate(b,day);}
         night.start(3,List.of(a,b));
         assertEquals(HorrorKind.WATCHER,night.visitor());
-        assertTrue(night.spawnAt()>=HorrorNight.DECISION_TICK+HorrorNight.MIN_DELAY);
-        assertTrue(night.spawnAt()<=HorrorNight.DECISION_TICK+HorrorNight.MAX_DELAY);
+        assertTrue(night.spawnAt()>=HorrorNight.DECISION_TICK+HorrorNight.FIRST_MIN_DELAY);
+        assertTrue(night.spawnAt()<=HorrorNight.DECISION_TICK+HorrorNight.FIRST_MAX_DELAY);
         assertFalse(night.ready(a,3,night.spawnAt()-1));
         assertTrue(night.ready(a,3,night.spawnAt()));
         assertFalse(night.needs(a,3,2));
@@ -38,6 +38,17 @@ class HorrorNightTest {
         night.end();
         night.evaluate(a,4);night.start(4,List.of(a));
         assertEquals(HorrorKind.CRAWLER,night.visitor());
+        assertTrue(night.spawnAt()>=HorrorNight.DECISION_TICK+HorrorNight.MIN_DELAY);
+        assertTrue(night.spawnAt()<=HorrorNight.DECISION_TICK+HorrorNight.MAX_DELAY);
+        int delay=night.spawnAt()-HorrorNight.DECISION_TICK;
+        night.scheduleFrom(HorrorNight.DECISION_TICK+80);
+        assertEquals(HorrorNight.DECISION_TICK+80+delay,night.spawnAt());
+    }
+    @Test void spawnSearchExpandsAfterFailure(){
+        assertEquals(new HorrorManager.SearchBand(15,25,4),HorrorManager.searchBand(0));
+        assertEquals(new HorrorManager.SearchBand(15,25,4),HorrorManager.searchBand(199));
+        assertEquals(new HorrorManager.SearchBand(12,32,6),HorrorManager.searchBand(200));
+        assertEquals(new HorrorManager.SearchBand(10,40,8),HorrorManager.searchBand(600));
     }
     @Test void legacySecondSlotCannotSpawnAnother(){
         UUID a=UUID.randomUUID();

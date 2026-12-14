@@ -117,3 +117,6 @@ New setup manual means custom automatic 1–100 day period with six delta button
 
 ## Alpha.20 override: single visitor
 A single saved kind per world night, at most one entity per eligible participant. Highest eligible sleep streak sets the preferred first four kinds; no repeat of last horror kind even across rest resets, then random excluding previous. Saved delay 400–2400 ticks after decision. Consumed slots never refill, actual death completes owner encounter without clearing nightly raid exclusion. Legacy mid-night saves with any occupied slot cannot spawn another; old loaded entities retire normally. Health 100/60/80/120 in enum order, Resistance I, knockback resistance .90/.65/.75/.95, movement .30/.36/.34/.31. Attack timing/damage unchanged.
+
+## Alpha.21 override: Korean fallback and spawn timing
+The default translation bundle matches ko_kr. First threshold night schedules 100–200 ticks, later nights 200–1200 ticks from the actual decision (bounded by dawn). Preserve saved appointments. One-second spawn pulse, four bounded horizontal samples per player, search bands 15–25/±4, after 200 overdue ticks 12–32/±6, after 600 ticks 10–40/±8. Full collision, fluid, loaded-chunk and world-border checks; no forced spawn or block edits. Existing single-slot, HP and attack rules unchanged.

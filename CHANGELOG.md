@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-alpha.21+26.4 — Korean fallback and earlier horror spawn
+- All Bed Defense default translations are Korean even with an English client.
+- First threshold night schedules after 5–10 seconds, later nights after 10–60 seconds; retain previously saved appointment. Retry every second with expanding horizontal and vertical search, loaded collision-free dry terrain only.
+
+
 ## 0.2.0-alpha.20+26.4 — One visitor per sleepless night
 - Persist a shared nightly visitor and a random 20–120 second spawn delay; no consecutive repeat, at most one per eligible player, no replacement after death. Existing in-flight Alpha.19 entities are not force-deleted.
 - Watcher 100 HP, Crawler 60, Mimic 80, Intruder 120; Resistance I, increased knockback resistance and movement speed. Existing attack timings/damage retained. Distance-sensitive pursuit pressure and distinct periodic sounds.

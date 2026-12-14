@@ -43,7 +43,8 @@ final class HorrorNight {
     int wave;
     int decidedDay;
     private int visitor, lastVisitor, spawnAt;
-    static final int MIN_DELAY=400, MAX_DELAY=2400;
+    static final int FIRST_MIN_DELAY=100, FIRST_MAX_DELAY=200;
+    static final int MIN_DELAY=200, MAX_DELAY=1200;
     private final Map<String, Sleep> sleep;
     private final Map<String, Integer> prey;
 
@@ -51,7 +52,8 @@ final class HorrorNight {
     private HorrorNight(int wave, Map<String, Sleep> sleep, Map<String, Integer> prey,int decidedDay,int visitor,int lastVisitor,int spawnAt) {
         this.visitor=validVisitor(visitor)?visitor:-1;
         this.lastVisitor=validVisitor(lastVisitor)?lastVisitor:-1;
-        this.spawnAt=Math.clamp(spawnAt,DECISION_TICK,DECISION_TICK+MAX_DELAY);
+        // Preserve an already saved Alpha.20 appointment, even when it used a longer delay.
+        this.spawnAt=Math.clamp(spawnAt,DECISION_TICK,(int)RaidManager.SUNRISE_TICK-1);
         this.decidedDay=decidedDay;
         this.wave = wave;
         this.sleep = new HashMap<>(sleep);
@@ -86,11 +88,16 @@ final class HorrorNight {
         var random=java.util.concurrent.ThreadLocalRandom.current();
         visitor=choose(streak,lastVisitor,random.nextInt(12)).ordinal();
         lastVisitor=visitor;
-        spawnAt=DECISION_TICK+random.nextInt(MIN_DELAY,MAX_DELAY+1);
+        spawnAt=DECISION_TICK+(streak<=THRESHOLD
+            ?random.nextInt(FIRST_MIN_DELAY,FIRST_MAX_DELAY+1)
+            :random.nextInt(MIN_DELAY,MAX_DELAY+1));
         wave=day;
     }
     HorrorKind visitor(){return validVisitor(visitor)?HorrorKind.values()[visitor]:HorrorKind.legacyVisitor(wave,1);}
     int spawnAt(){return spawnAt;}
+    void scheduleFrom(long decisionTime){
+        spawnAt=(int)Math.min(RaidManager.SUNRISE_TICK-1,spawnAt+Math.max(0,decisionTime-DECISION_TICK));
+    }
     boolean ready(UUID player,int day,long time){return time>=spawnAt&&needs(player,day,1);}
     boolean complete(UUID player,int day,HorrorKind kind){
         // Old mid-night saves can contain two already spawned mobs; don't invalidate their other encounter.
