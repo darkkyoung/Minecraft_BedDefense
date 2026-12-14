@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-alpha.24+26.4 — Cinematic UI
+- Bundled original AI-generated Night Guardian key art (1280×720); server-authorized welcome/help/setup/progress/result screens with legacy chat fallback.
+- Existing validated settings commands, persisted options and 3-second countdown remain authoritative. No gameplay changes.
+
+
 ## 0.2.0-alpha.23+26.4 — Earlier random horror
 - Independent 20% nightly horror begins on challenge day 5 instead of day 11. Existing guaranteed three-sleepless-night rule, saved decisions, one visitor, and combat balance retained.
 

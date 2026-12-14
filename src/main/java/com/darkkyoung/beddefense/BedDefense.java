@@ -42,6 +42,7 @@ public final class BedDefense implements ModInitializer {
         PayloadTypeRegistry.clientboundPlay().register(HudControlPayload.TYPE, HudControlPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(RaidStatusPayload.TYPE, RaidStatusPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(MenuUiPayload.TYPE, MenuUiPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(com.darkkyoung.beddefense.network.ChallengeScreenPayload.TYPE,com.darkkyoung.beddefense.network.ChallengeScreenPayload.CODEC);
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if(entity.level() instanceof ServerLevel level)
                 {RaidManager.onMobDeath(entity,level.getServer());

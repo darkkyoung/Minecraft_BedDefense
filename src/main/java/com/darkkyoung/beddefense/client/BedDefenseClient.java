@@ -5,6 +5,7 @@ import com.darkkyoung.beddefense.network.BedStatusPayload;
 import com.darkkyoung.beddefense.network.HudControlPayload;
 import com.darkkyoung.beddefense.network.RaidStatusPayload;
 import com.darkkyoung.beddefense.network.MenuUiPayload;
+import com.darkkyoung.beddefense.network.ChallengeScreenPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -12,6 +13,8 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.resources.Identifier;
 
 public final class BedDefenseClient implements ClientModInitializer {
+    private ChallengeScreenPayload pendingMenu;
+    private net.minecraft.client.multiplayer.ClientLevel menuLevel;
     @Override
     public void onInitializeClient() {
         for (var kind : com.darkkyoung.beddefense.HorrorKind.values())
@@ -43,6 +46,11 @@ public final class BedDefenseClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(RaidStatusPayload.TYPE,
                 (payload, context) -> context.client().execute(
                     () -> BedDefenseHud.acceptRaidStatus(payload.day(),payload.remaining(),payload.total())));
+        ClientPlayNetworking.registerGlobalReceiver(ChallengeScreenPayload.TYPE,
+            (payload,context)->context.client().execute(()->{
+                pendingMenu=payload;menuLevel=context.client().level;
+                WelcomeChatDisplay.show(false);
+            }));
         // Same clear/close protocol as AllBlocks master. Serialized packets arrive
         // before subsequent menu/title messages, preventing duplicated menu blocks.
         ClientPlayNetworking.registerGlobalReceiver(MenuUiPayload.TYPE,
@@ -51,7 +59,10 @@ public final class BedDefenseClient implements ClientModInitializer {
                     // All non-welcome packets immediately restore the user's native chat height.
                     WelcomeChatDisplay.show(payload.welcome());
                     context.client().gui.hud.getChat().clearMessages(false);
-                    if (payload.closeScreen()) context.client().gui.setScreen(null);
+                    if (payload.closeScreen()) {
+                        pendingMenu=null;
+                        context.client().gui.setScreen(null);
+                    }
                 }));
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("beddefense", "hud"),
                 BedDefenseHud::render);
@@ -61,6 +72,13 @@ public final class BedDefenseClient implements ClientModInitializer {
             if (client.level == null || client.player == null) {
                 BedDefenseHud.onDisconnected();
                 WelcomeChatDisplay.show(false);
+                pendingMenu=null;menuLevel=null;
+            } else if(pendingMenu!=null) {
+                if(menuLevel!=null&&menuLevel!=client.level){pendingMenu=null;menuLevel=null;return;}
+                if(client.gui.screen()==null||client.gui.screen() instanceof BedDefenseScreen||client.gui.screen() instanceof net.minecraft.client.gui.screens.ChatScreen){
+                    var next=pendingMenu;pendingMenu=null;
+                    client.gui.setScreen(new BedDefenseScreen(next));
+                }
             }
         });
     }
