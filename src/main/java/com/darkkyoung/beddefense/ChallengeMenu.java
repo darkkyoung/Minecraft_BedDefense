@@ -112,14 +112,17 @@ public final class ChallengeMenu {
             player.sendSystemMessage(Component.literal("§e이미 진행 중인 챌린지입니다."));
             return false;
         }
+        boolean resetInventory=ChallengeOptionsData.get(server.overworld()).resetInventory();
         for(ServerPlayer participant:server.getPlayerList().getPlayers()) {
             if(participant.isSpectator())continue;
             data.join(participant.getUUID());
             // Committed start only: clear main/hotbar/armor/offhand plus carried cursor,
             // then enter Survival. Direct API avoids /clear and /gamemode chat messages.
-            participant.getInventory().clearContent();
-            participant.containerMenu.setCarried(ItemStack.EMPTY);
-            participant.containerMenu.broadcastChanges();
+            if(resetInventory){
+                participant.getInventory().clearContent();
+                participant.containerMenu.setCarried(ItemStack.EMPTY);
+                participant.containerMenu.broadcastChanges();
+            }
             participant.setGameMode(GameType.SURVIVAL);
         }
         RaidManager.run(server,"title @a title {\"text\":\"시작!\",\"color\":\"green\"}");

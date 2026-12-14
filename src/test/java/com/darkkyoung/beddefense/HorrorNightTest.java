@@ -44,6 +44,28 @@ class HorrorNightTest {
         night.scheduleFrom(HorrorNight.DECISION_TICK+80);
         assertEquals(HorrorNight.DECISION_TICK+80+delay,night.spawnAt());
     }
+    @Test void lateRandomRollIsIndependentOfSleepAndPersists(){
+        var night=new HorrorNight();
+        UUID player=UUID.randomUUID();
+        assertFalse(night.rollLate(10,0));
+        assertTrue(night.rollLate(11,19));
+        assertTrue(night.rollLate(11,99));
+        assertFalse(night.rollLate(12,20));
+        assertFalse(night.rollLate(12,0));
+        assertTrue(night.rollLate(13,0));
+        night.rest(player,13);
+        assertEquals(0,night.evaluate(player,13));
+        night.start(13,List.of(player));
+        assertTrue(night.targets(player,13));
+        assertTrue(night.randomNight(13));
+        var loaded=HorrorNight.CODEC.parse(JsonOps.INSTANCE,HorrorNight.CODEC.encodeStart(JsonOps.INSTANCE,night).getOrThrow()).getOrThrow();
+        assertTrue(loaded.randomNight(13));
+        assertTrue(loaded.rollLate(13,99));
+        assertFalse(loaded.rollLate(12,0));
+        assertTrue(loaded.targets(player,13));
+        assertTrue(loaded.spawnAt()>=HorrorNight.DECISION_TICK+HorrorNight.MIN_DELAY);
+        assertTrue(loaded.spawnAt()<=HorrorNight.DECISION_TICK+HorrorNight.MAX_DELAY);
+    }
     @Test void spawnSearchExpandsAfterFailure(){
         assertEquals(new HorrorManager.SearchBand(15,25,4),HorrorManager.searchBand(0));
         assertEquals(new HorrorManager.SearchBand(15,25,4),HorrorManager.searchBand(199));

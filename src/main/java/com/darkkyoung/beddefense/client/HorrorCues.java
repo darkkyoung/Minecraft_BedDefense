@@ -77,7 +77,7 @@ public final class HorrorCues {
     public static SleeplessMob captor() {
         if (!movementLocked() || !full()) return null;
         return level.getEntity(entityId) instanceof SleeplessMob mob && mob.isAlive()
-            && mob.distanceToSqr(Minecraft.getInstance().player)<16 ? mob : null;
+            && mob.distanceToSqr(Minecraft.getInstance().player)<31.36 ? mob : null;
     }
     public static float zoom(float partial) {
         float p=Math.clamp((initial-ticks+partial)/17f,0,1);
@@ -87,7 +87,7 @@ public final class HorrorCues {
         var mob=captor();
         if (mob!=null) {
             float distance=mob.distanceTo(Minecraft.getInstance().player);
-            float close=(float)Math.toDegrees(2*Math.atan(.36/Math.max(.25,distance-.2)));
+            float close=(float)Math.toDegrees(2*Math.atan(.36*mob.getScale()/Math.max(.25,Math.hypot(distance,2.12*mob.getScale()-1.89)-.2)));
             return base+(Math.min(base,Math.max(close,15))-base)*zoom(partial);
         }
         if (!full()) return base;

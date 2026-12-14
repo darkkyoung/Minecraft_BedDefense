@@ -29,6 +29,12 @@ abstract class BedPlayerMixin {
         if(!ChallengeData.get(overworld).running())return;
         var state=level.getBlockState(pos);
         if(RaidManager.isActive(level.getServer())||!level.dimension().equals(Level.OVERWORLD)
-            ||!(state.getBlock() instanceof BedBlock)||!SpawnBedPrototype.footPosition(pos,state).equals(SpawnBedPrototype.registeredPosition(self,overworld)))cir.setReturnValue(false);
+            ||!(state.getBlock() instanceof BedBlock)||!SpawnBedPrototype.footPosition(pos,state).equals(SpawnBedPrototype.registeredPosition(self,overworld))){
+            cir.setReturnValue(false);return;
+        }
+        if(HorrorManager.blocksSleep(self)){
+            self.sendSystemMessage(net.minecraft.network.chat.Component.translatable("beddefense.horror.no_sleep"),true);
+            cir.setReturnValue(false);
+        }
     }
 }

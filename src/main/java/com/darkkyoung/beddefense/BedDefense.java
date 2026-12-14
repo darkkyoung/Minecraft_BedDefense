@@ -96,6 +96,11 @@ public final class BedDefense implements ModInitializer {
                                                 bool(ChallengeSetupWizard.setTime(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException(),false))))
                                         .then(Commands.literal("reset").executes(ctx ->
                                                 bool(ChallengeSetupWizard.setTime(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException(),true)))))
+                                .then(Commands.literal("inventory")
+                                        .then(Commands.literal("on").executes(ctx ->
+                                                bool(ChallengeSetupWizard.setInventory(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException(),true))))
+                                        .then(Commands.literal("off").executes(ctx ->
+                                                bool(ChallengeSetupWizard.setInventory(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException(),false)))))
                                 .then(Commands.literal("period")
                                         .then(Commands.argument("days",IntegerArgument.integer(1,100)).executes(ctx ->
                                                 bool(ChallengeSetupWizard.setInterval(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException(),
