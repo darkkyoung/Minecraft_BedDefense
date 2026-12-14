@@ -46,6 +46,10 @@ public class ClientHudGameTest implements FabricClientGameTest {
             context.runOnClient(mc->{
                 if(!"평원".equals(net.minecraft.network.chat.Component.translatable("beddefense.biome.minecraft.plains").getString()))
                     throw new AssertionError("Korean biome fallback is missing in the default English client");
+                for (String key:new String[]{"beddefense.horror.rules","beddefense.horror.night","beddefense.horror.streak","beddefense.horror.fx.full","beddefense.horror.fx.reduced","beddefense.horror.fx.off","entity.beddefense.threshold_stalker","entity.beddefense.crawler","entity.beddefense.footstep_mimic","entity.beddefense.intruder","block.beddefense.recovery_beacon"}) {
+                    String label=net.minecraft.network.chat.Component.translatable(key,1,3).getString();
+                    if(label.chars().noneMatch(cp->cp>=0xAC00&&cp<=0xD7A3))throw new AssertionError("Korean fallback missing: "+key+" "+label);
+                }
             });
             context.takeScreenshot("r1-unregistered-hardcore");
             context.runOnClient(mc->mc.gui.hud.clearTitles());

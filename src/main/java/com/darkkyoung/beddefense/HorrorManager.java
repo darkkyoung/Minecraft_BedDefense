@@ -17,7 +17,13 @@ import net.minecraft.world.level.Level;
 
 public final class HorrorManager {
     static final int THRESHOLD = HorrorNight.THRESHOLD;
-    private static final int SPAWN_RADIUS = 20;
+    static final int SPAWN_PULSE=20;
+    record SearchBand(int minRadius,int maxRadius,int vertical){}
+    static SearchBand searchBand(long overdue){
+        if(overdue<200)return new SearchBand(15,25,4);
+        if(overdue<600)return new SearchBand(12,32,6);
+        return new SearchBand(10,40,8);
+    }
     private static final int MAX_ATTEMPTS_PER_PULSE = 8;
 
     private HorrorManager() {}
@@ -52,6 +58,8 @@ public final class HorrorManager {
         state.setDirty();
         if (prey.isEmpty()) return false;
         state.launchHorror(day, prey);
+        state.horror().scheduleFrom(time);
+        state.setDirty();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (eligible(player, challenge)) {
                 player.sendSystemMessage(Component.translatable("beddefense.horror.night"));
@@ -71,11 +79,11 @@ public final class HorrorManager {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.isSleeping() && player.getSleepTimer() >= 100) rested(player);
         }
-        if (horror.wave != day || world.getGameTime() % 40 != 0) return;
+        if (horror.wave != day || world.getGameTime() % SPAWN_PULSE != 0) return;
         // Rotate the first eligible player and cap world/chunk/placement checks on large servers.
         var players = server.getPlayerList().getPlayers();
         if (players.isEmpty()) return;
-        int start = Math.floorMod(world.getGameTime() / 40, players.size());
+        int start = Math.floorMod(world.getGameTime() / SPAWN_PULSE, players.size());
         int attempts = MAX_ATTEMPTS_PER_PULSE;
         for (int i = 0; i < players.size() && attempts > 0; i++) {
             ServerPlayer player = players.get((start + i) % players.size());
@@ -83,7 +91,7 @@ public final class HorrorManager {
             UUID id = player.getUUID();
             if (!horror.ready(id,day,time)) continue;
             attempts -= 4;
-            if (spawn(world, player, day, HorrorRegistry.type(horror.visitor()))) {
+            if (spawn(world, player, day, HorrorRegistry.type(horror.visitor()),searchBand(time-horror.spawnAt()))) {
                 horror.spawned(id, 1);
                 state.setDirty();
             }
@@ -105,16 +113,17 @@ public final class HorrorManager {
         if (state.horror().rest(player.getUUID(), day)) state.setDirty();
     }
 
-    private static boolean spawn(ServerLevel level, ServerPlayer player, int day, EntityType<SleeplessMob> type) {
+    private static boolean spawn(ServerLevel level, ServerPlayer player, int day, EntityType<SleeplessMob> type, SearchBand band) {
         // Never force-load a chunk or spawn inside the player's shelter.
         double behind = Math.toRadians(player.getYRot() + 180);
         var random = level.getRandom();
         for (int i = 0; i < 4; i++) {
             double angle = behind + (random.nextDouble() - 0.5) * Math.PI * 1.5;
-            int radius = SPAWN_RADIUS + random.nextInt(11);
+            int radius = band.minRadius()+random.nextInt(band.maxRadius()-band.minRadius()+1);
             int x = (int)Math.floor(player.getX() - Math.sin(angle) * radius);
             int z = (int)Math.floor(player.getZ() + Math.cos(angle) * radius);
-            for (int dy : new int[]{0, 1, -1, 2, -2, 3, -3, -4}) {
+            for (int offset=0;offset<=2*band.vertical();offset++) {
+                int dy=offset==0?0:(offset%2==1?(offset+1)/2:-offset/2);
                 var pos = new BlockPos(x, player.blockPosition().getY() + dy, z);
                 if (!level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)
                     || !level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), net.minecraft.core.Direction.UP)
@@ -123,7 +132,11 @@ public final class HorrorManager {
                 SleeplessMob mob = type.create(level, EntitySpawnReason.EVENT);
                 if (mob == null) return false;
                 mob.setPos(x + .5, pos.getY(), z + .5);
-                if (!level.noCollision(mob, mob.getBoundingBox())) continue;
+                var bounds=mob.getBoundingBox();
+                if (!level.hasChunksAt(BlockPos.containing(bounds.minX,bounds.minY,bounds.minZ),
+                    BlockPos.containing(bounds.maxX,bounds.maxY,bounds.maxZ))
+                    || !level.getWorldBorder().isWithinBounds(bounds)
+                    || !level.noCollision(mob,bounds) || level.containsAnyLiquid(bounds)) continue;
                 mob.assign(player.getUUID(), day);
                 if (level.addFreshEntity(mob)) {
                     player.playSound(SoundEvents.WARDEN_TENDRIL_CLICKS, .65f, .82f);
