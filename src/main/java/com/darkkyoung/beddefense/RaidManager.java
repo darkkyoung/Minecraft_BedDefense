@@ -90,11 +90,7 @@ public final class RaidManager {
         if(batches.isEmpty())return false;
         // The one nightly draw is committed atomically with the pending roster.
         state.launch(day,batches,randomized?selectedTotal:-1);
-        int lower=normal?NormalRaidBalance.minForDay(roster):HardRaidBalance.minForDay(roster);
-        int upper=normal?NormalRaidBalance.maxForDay(roster):HardRaidBalance.maxForDay(roster);
-        broadcast(server,"§c§l"+day+"일차 레이드 시작! §f적용 편성 "+roster+"일차"
-                +(randomized?" · §e추첨 "+selectedTotal+"마리"
-                    +" §7("+lower+"~"+upper+")":""));
+        broadcast(server,"§c§l"+day+"일차 레이드 시작!");
         run(server,"execute as @a at @s run playsound minecraft:event.raid.horn master @s ~ ~ ~ 1 1");
         return true;
     }

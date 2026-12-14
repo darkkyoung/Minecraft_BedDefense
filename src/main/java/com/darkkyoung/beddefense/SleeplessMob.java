@@ -31,7 +31,11 @@ public final class SleeplessMob extends Monster {
     private Vec3 anchor;
     private boolean closing;
 
-    SleeplessMob(EntityType<? extends SleeplessMob> type, Level level) { super(type, level); }
+    SleeplessMob(EntityType<? extends SleeplessMob> type, Level level) {
+        super(type, level);
+        // The initial dimensions can be cached before LivingEntity attributes are installed.
+        refreshDimensions();
+    }
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder){
         super.defineSynchedData(builder);
         builder.define(ANIMATION,IDLE);
@@ -45,6 +49,7 @@ public final class SleeplessMob extends Monster {
     }
     void assign(UUID player, int day) {
         owner=player; wave=day; setPersistenceRequired();
+        refreshDimensions();
         setHealth(getMaxHealth());
         addEffect(new net.minecraft.world.effect.MobEffectInstance(
             net.minecraft.world.effect.MobEffects.RESISTANCE,-1,0,false,false,false));
@@ -137,7 +142,7 @@ public final class SleeplessMob extends Monster {
         if (grip > 0) {
             getLookControl().setLookAt(target, 90, 60);
             animationPhase(GRIP);
-            if (!isGripping(target) || distanceToSqr(target) > 10 || target.distanceToSqr(anchor) > 1 || !hasLineOfSight(target)) {
+            if (!isGripping(target) || distanceToSqr(target) > 19.6 || target.distanceToSqr(anchor) > 1 || !hasLineOfSight(target)) {
                 release(level, false);
                 return;
             }
@@ -167,7 +172,7 @@ public final class SleeplessMob extends Monster {
             getNavigation().stop();
             getLookControl().setLookAt(target, 45, 45);
             if (--windup == 0) {
-                if (range <= kind.reachSquared && hasLineOfSight(target)) {
+                if (range <= kind.reachSquared*1.96 && hasLineOfSight(target)) {
                     if (kind == HorrorKind.WATCHER && target.onGround() && !target.isPassenger()
                             && !target.isInWater() && !locksMovement(target)) {
                         anchor = target.position();
@@ -200,7 +205,7 @@ public final class SleeplessMob extends Monster {
             SoundEvents.WOOD.stepSound().ifPresent(sound -> playSound(sound, .9f, .92f));
             closing = watched || range < 72 || tickCount >= 160;
         }
-        if (sight && range <= kind.reachSquared && cooldown == 0) {
+        if (sight && range <= kind.reachSquared*1.96 && cooldown == 0) {
             windup = kind.windup;
             animationPhase(WINDUP);
             getNavigation().stop();

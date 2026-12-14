@@ -36,11 +36,26 @@ public class ClientHudGameTest implements FabricClientGameTest {
             context.waitTicks(3);
             context.runOnClient(mc->mc.player.connection.sendCommand("beddefense setup time reset"));
             context.runOnClient(mc->mc.player.connection.sendCommand("beddefense setup period 3"));
+            context.runOnClient(mc->mc.player.connection.sendCommand("beddefense setup inventory off"));
+            context.waitTicks(3);
+            world.getServer().runOnServer(server->{
+                var player=server.getPlayerList().getPlayers().getFirst();
+                if(ChallengeOptionsData.get(server.overworld()).resetInventory())throw new AssertionError("Inventory OFF command not saved");
+                player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE,17));
+                player.setItemInHand(InteractionHand.OFF_HAND,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD));
+            });
+            context.takeScreenshot("alpha22-inventory-option");
             // Exercise actual client-side chat closing on the setup confirmation.
             context.runOnClient(mc->mc.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false)));
             context.runOnClient(mc->mc.player.connection.sendCommand("beddefense setup confirm"));
             context.waitFor(mc->mc.gui.screen()==null);
             context.waitTicks(65);context.waitFor(mc->BedDefenseHud.hardcoreRisk());
+            world.getServer().runOnServer(server->{
+                var player=server.getPlayerList().getPlayers().getFirst();
+                if(player.getInventory().countItem(net.minecraft.world.item.Items.STONE)!=17
+                    || !player.getOffhandItem().is(net.minecraft.world.item.Items.SHIELD))
+                    throw new AssertionError("Inventory OFF did not preserve items");
+            });
             context.runOnClient(mc->{if("살아남으세요".equals(title(mc)))
                 throw new AssertionError("No bed at challenge start must NOT display raid destruction title");});
             context.runOnClient(mc->{

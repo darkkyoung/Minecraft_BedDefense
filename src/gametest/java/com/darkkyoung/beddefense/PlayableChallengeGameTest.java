@@ -61,6 +61,10 @@ public class PlayableChallengeGameTest {
         h.assertTrue(ChallengeOptionsData.get(world).customPeriod()&&ChallengeOptionsData.get(world).raidPeriod()==8,"custom choice survives reopening");
         ChallengeSetupWizard.setInterval(server,p,1);
         h.assertTrue(!ChallengeOptionsData.get(world).customPeriod(),"preset resets custom selection");
+        h.assertTrue(ChallengeSetupWizard.setInventory(server,p,false),"inventory OFF selected");
+        ChallengeSetupWizard.cancel(server,p);ChallengeSetupWizard.begin(server,p);
+        h.assertTrue(!ChallengeOptionsData.get(world).resetInventory(),"inventory option persists");
+        h.assertTrue(ChallengeSetupWizard.setInventory(server,p,true),"inventory ON selected");
         // Inventory must survive the countdown and disappear only on successful challenge start.
         p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.STONE, 17));
         p.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(net.minecraft.world.item.Items.SHIELD));
@@ -443,7 +447,7 @@ public class PlayableChallengeGameTest {
         BlockPos pos = h.absolutePos(new BlockPos(2,2,2));
         for (int x=-3;x<=3;x++) for (int z=-3;z<=3;z++) {
             world.setBlock(pos.offset(x,-1,z),Blocks.STONE.defaultBlockState(),3);
-            for (int y=0;y<3;y++) world.setBlock(pos.offset(x,y,z),Blocks.AIR.defaultBlockState(),3);
+            for (int y=0;y<6;y++) world.setBlock(pos.offset(x,y,z),Blocks.AIR.defaultBlockState(),3);
         }
         target.teleportTo(world,pos.getX()+.5,pos.getY(),pos.getZ()+.5,Set.of(),0,0,false);
         acknowledgeLoaded(target);
@@ -458,6 +462,7 @@ public class PlayableChallengeGameTest {
         h.assertTrue(stalker != null && mimic != null && mimic.getMaxHealth()==80 && stalker.getMaxHealth()==100,
                 "both custom entity registrations have their own attributes");
         stalker.assign(target.getUUID(),3);
+        h.assertTrue(stalker.getBbHeight()>=4.5&&mimic.getBbHeight()>=4,"real giant hitboxes: watcher="+stalker.getBbHeight()+" scale="+stalker.getScale()+" mimic="+mimic.getBbHeight()+" scale="+mimic.getScale());
         stalker.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+2.2);
         state.horror().spawned(target.getUUID(),1);
         h.assertTrue(!state.horror().needs(target.getUUID(),3,2)&&!state.horror().needs(target.getUUID(),3,1),
@@ -493,6 +498,7 @@ public class PlayableChallengeGameTest {
                 target.setOnGround(true);
                 var mob=HorrorRegistry.type(kind).create(world,EntitySpawnReason.EVENT);
                 mob.assign(target.getUUID(),3);
+                h.assertTrue(mob.getBbHeight()>=3.9,"giant visitor dimensions "+kind);
                 h.assertTrue(mob.getHealth()==(kind==HorrorKind.CRAWLER?60:kind==HorrorKind.MIMIC?80:120)
                     &&mob.getEffect(MobEffects.RESISTANCE)!=null,"real visitor health and resistance "+kind);
                 mob.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+2.1);
@@ -517,6 +523,23 @@ public class PlayableChallengeGameTest {
             h.assertTrue(animationSeen[SleeplessMob.WINDUP]&&animationSeen[SleeplessMob.GRIP]&&animationSeen[SleeplessMob.STRIKE],"server emits windup, grip and strike animation phases"+diagnostics);
             h.assertTrue(observations[1], "the hit deals real, survivable health damage" + diagnostics);
             h.assertTrue(dawn, "sunrise retires the encounter without charging the bed");
+            var late=new ChallengeData();var lateRaid=new RaidStateData();
+            world.getDataStorage().set(ChallengeData.TYPE,late);
+            world.getDataStorage().set(RaidStateData.TYPE,lateRaid);
+            late.start(world.getGameTime(),ChallengeMenu.overworldClock(server),ChallengeData.PROFILE_NORMAL_264);
+            RaidManager.run(server,"time of minecraft:overworld set "+HorrorManager.raidStart(true));
+            late.debugDay(11,ChallengeMenu.overworldClock(server));
+            ServerPlayer sleeper=survivalPlayer(world);late.join(sleeper.getUUID());
+            sleeper.setGameMode(GameType.SURVIVAL);
+            lateRaid.horror().rest(sleeper.getUUID(),11);
+            lateRaid.horror().rollLate(11,0);
+            h.assertTrue(HorrorManager.blocksSleep(sleeper),"selected late night cannot be skipped by sleep");
+            h.assertTrue(HorrorManager.decide(server,late,lateRaid,11)&&lateRaid.horror().targets(sleeper.getUUID(),11),
+                "zero-streak rested player still receives a random horror night");
+            h.assertTrue(!RaidManager.launch(server,11),"random horror replaces ordinary raid");
+            server.getPlayerList().remove(sleeper);
+            world.getDataStorage().set(ChallengeData.TYPE,new ChallengeData());
+            world.getDataStorage().set(RaidStateData.TYPE,new RaidStateData());
             h.succeed();
         });
     }

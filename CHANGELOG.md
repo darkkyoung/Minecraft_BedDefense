@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-alpha.22+26.4 — Giants and late-night horror
+- Short raid announcement; persistent optional inventory reset (default on). Off retains ordinary inventory, armor and offhand.
+- Real entity SCALE 2/2.5/2.25/2 in enum order, camera framing/reach adjusted. HP and damage unchanged.
+- Starting day 11, one saved 20% world-night roll before sleep or nightly decision, independent of streak. Selected nights cannot be skipped by sleeping. Guaranteed sleepless events remain; one visitor per participant and ordinary raid replacement unchanged.
+
+
 ## 0.2.0-alpha.21+26.4 — Korean fallback and earlier horror spawn
 - All Bed Defense default translations are Korean even with an English client.
 - First threshold night schedules after 5–10 seconds, later nights after 10–60 seconds; retain previously saved appointment. Retry every second with expanding horizontal and vertical search, loaded collision-free dry terrain only.

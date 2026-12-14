@@ -34,6 +34,7 @@ public final class ChallengeSetupWizard {
         boolean resetTime = false;
         int raidPeriod = 1;
         boolean customPeriod = false;
+        boolean resetInventory = true;
         int countdown = -1;
         int lastSecond = -1;
         final Map<UUID, GameType> previousGameModes = new HashMap<>();
@@ -61,7 +62,7 @@ public final class ChallengeSetupWizard {
         if (previous != null) restoreGameModes(server,previous);
         Session session = new Session(player.getUUID());
         ChallengeOptionsData saved=ChallengeOptionsData.get(server.overworld());
-        session.difficulty=saved.difficulty();session.resetTime=saved.resetWorldClock();session.raidPeriod=saved.raidPeriod();session.customPeriod=saved.customPeriod();
+        session.difficulty=saved.difficulty();session.resetTime=saved.resetWorldClock();session.raidPeriod=saved.raidPeriod();session.customPeriod=saved.customPeriod();session.resetInventory=saved.resetInventory();
         SESSIONS.put(server, session);
         show(player, session);
         return true;
@@ -81,6 +82,12 @@ public final class ChallengeSetupWizard {
         s.resetTime = reset;
         persist(server,s);
         show(player,s);
+        return true;
+    }
+    public static boolean setInventory(MinecraftServer server,ServerPlayer player,boolean reset){
+        Session s=controlled(server,player);
+        if(s==null)return false;
+        s.resetInventory=reset;persist(server,s);show(player,s);
         return true;
     }
     public static boolean setInterval(MinecraftServer server, ServerPlayer player, int interval) {
@@ -174,7 +181,7 @@ public final class ChallengeSetupWizard {
                     return;
                 }
             }
-            ChallengeOptionsData.get(server.overworld()).updatePeriod(s.difficulty, s.resetTime, s.raidPeriod, s.customPeriod);
+            persist(server,s);
             // startNow commits challenge state first, then clears inventory and switches to
             // Survival before displaying the "시작!" title. Failed starts restore prior modes.
             try {
@@ -243,7 +250,9 @@ public final class ChallengeSetupWizard {
     }
 
     private static void persist(MinecraftServer server,Session s) {
-        ChallengeOptionsData.get(server.overworld()).updatePeriod(s.difficulty,s.resetTime,s.raidPeriod,s.customPeriod);
+        var options=ChallengeOptionsData.get(server.overworld());
+        options.updatePeriod(s.difficulty,s.resetTime,s.raidPeriod,s.customPeriod);
+        options.setResetInventory(s.resetInventory);
     }
     private static Session controlled(MinecraftServer server, ServerPlayer player) {
         Session s=SESSIONS.get(server);
@@ -283,6 +292,10 @@ public final class ChallengeSetupWizard {
         player.sendSystemMessage(Component.literal("§f시작 시 인게임 시간"));
         player.sendSystemMessage(choice(" [현재 시간 유지] ","/beddefense setup time keep",!s.resetTime)
                 .append(choice("[1일차 아침으로 초기화]","/beddefense setup time reset",s.resetTime)));
+        player.sendSystemMessage(Component.literal(" "));
+        player.sendSystemMessage(Component.literal("§f인벤토리 초기화"));
+        player.sendSystemMessage(choice(" [ON] ","/beddefense setup inventory on",s.resetInventory)
+                .append(choice("[OFF]","/beddefense setup inventory off",!s.resetInventory)));
         player.sendSystemMessage(Component.literal(" "));
         player.sendSystemMessage(Component.literal("§f레이드 주기: §e"+RaidSchedule.label(s.raidPeriod)));
         player.sendSystemMessage(choice(" [1일마다] ","/beddefense setup period 1",!s.customPeriod&&s.raidPeriod==1)

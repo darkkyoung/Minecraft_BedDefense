@@ -34,13 +34,35 @@ public final class HorrorManager {
             && challenge.participating(player.getUUID());
     }
 
+    private static boolean rollLate(RaidStateData state,int day){
+        var night=state.horror();
+        if(day>=HorrorNight.RANDOM_FIRST_DAY&&day<=100&&!night.rolledLate(day)){
+            night.rollLate(day,java.util.concurrent.ThreadLocalRandom.current().nextInt(100));
+            state.setDirty();
+        }
+        return night.randomNight(day);
+    }
+    public static boolean blocksSleep(ServerPlayer player){
+        if(!(player.level() instanceof ServerLevel world)||!world.dimension().equals(Level.OVERWORLD))return false;
+        var server=world.getServer();
+        var challenge=ChallengeData.get(world);
+        if(!challenge.running()||!challenge.sleeplessHorror()||!eligible(player,challenge))return false;
+        long clock=ChallengeMenu.overworldClock(server);
+        int day=(int)challenge.day(clock);
+        if(day<HorrorNight.RANDOM_FIRST_DAY||day>100||Math.floorMod(clock,24000)>=RaidManager.SUNRISE_TICK)return false;
+        var state=RaidStateData.get(world);
+        var night=state.horror();
+        if(night.decidedDay>=day)return night.randomNight(day)&&night.wave==day&&night.hasPrey();
+        return rollLate(state,day);
+    }
     static boolean decide(MinecraftServer server, ChallengeData challenge, RaidStateData state, int day) {
         if(state.horror().decidedDay>=day)return state.horror().wave==day;
         List<UUID> prey = new ArrayList<>();
+        boolean randomNight=rollLate(state,day);
         long time = Math.floorMod(ChallengeMenu.overworldClock(server), 24000);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (!eligible(player, challenge)) continue;
-            if (player.isSleeping()) {
+            if (player.isSleeping() && !randomNight) {
                 // A player who got into bed just before the cutoff deserves the full sleep interval.
                 // This delays the whole nightly decision, but never more than vanilla's 100 ticks.
                 if (player.getSleepTimer() >= 100) rested(player);
@@ -50,7 +72,7 @@ public final class HorrorManager {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (!eligible(player, challenge) || !player.level().dimension().equals(Level.OVERWORLD)) continue;
             int streak = state.horror().evaluate(player.getUUID(), day);
-            if (streak >= THRESHOLD) prey.add(player.getUUID());
+            if (randomNight || streak >= THRESHOLD) prey.add(player.getUUID());
             else if (streak > 0) player.sendSystemMessage(Component.translatable("beddefense.horror.streak", streak, THRESHOLD), true);
             state.setDirty();
         }
@@ -77,7 +99,10 @@ public final class HorrorManager {
             state.setDirty();
         }
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.isSleeping() && player.getSleepTimer() >= 100) rested(player);
+            if (player.isSleeping() && time>=RaidManager.BEDTIME_TICK && time<RaidManager.SUNRISE_TICK && blocksSleep(player)) {
+                player.stopSleepInBed(true,true);
+                player.sendSystemMessage(Component.translatable("beddefense.horror.no_sleep"),true);
+            } else if (player.isSleeping() && player.getSleepTimer() >= 100) rested(player);
         }
         if (horror.wave != day || world.getGameTime() % SPAWN_PULSE != 0) return;
         // Rotate the first eligible player and cap world/chunk/placement checks on large servers.

@@ -14,7 +14,8 @@ public final class ChallengeOptionsData extends SavedData {
             Codec.BOOL.fieldOf("reset_world_clock").forGetter(x -> x.resetWorldClock),
             Codec.INT.fieldOf("raid_stride").forGetter(x -> x.raidStride),
             Codec.INT.optionalFieldOf("raid_period",1).forGetter(x -> x.raidPeriod),
-            Codec.BOOL.optionalFieldOf("raid_custom_period",false).forGetter(x -> x.customPeriod)
+            Codec.BOOL.optionalFieldOf("raid_custom_period",false).forGetter(x -> x.customPeriod),
+            Codec.BOOL.optionalFieldOf("reset_inventory",true).forGetter(x -> x.resetInventory)
     ).apply(i, ChallengeOptionsData::new));
     static final SavedDataType<ChallengeOptionsData> TYPE =
             new SavedDataType<>(Identifier.fromNamespaceAndPath("beddefense","challenge_options"),
@@ -25,11 +26,13 @@ public final class ChallengeOptionsData extends SavedData {
     private int raidStride;
     private int raidPeriod;
     private boolean customPeriod;
+    private boolean resetInventory;
 
     private ChallengeOptionsData() {
-        this("보통", false, 1, 1, false);
+        this("보통", false, 1, 1, false, true);
     }
-    private ChallengeOptionsData(String difficulty, boolean resetWorldClock, int raidStride, int raidPeriod, boolean customPeriod) {
+    private ChallengeOptionsData(String difficulty, boolean resetWorldClock, int raidStride, int raidPeriod, boolean customPeriod, boolean resetInventory) {
+        this.resetInventory=resetInventory;
         this.raidPeriod = RaidSchedule.validNew(raidPeriod) ? raidPeriod : 1;
         this.customPeriod = customPeriod || raidPeriod==0 || !RaidSchedule.preset(this.raidPeriod);
         this.difficulty = difficulty;
@@ -53,6 +56,8 @@ public final class ChallengeOptionsData extends SavedData {
         this.customPeriod = customPeriod || !RaidSchedule.preset(raidPeriod);
         setDirty();
     }
+    public boolean resetInventory(){return resetInventory;}
+    public void setResetInventory(boolean reset){resetInventory=reset;setDirty();}
     public boolean customPeriod() { return customPeriod; }
     public int raidPeriod() { return raidPeriod; }
     public String difficulty() { return difficulty; }
