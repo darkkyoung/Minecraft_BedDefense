@@ -3,6 +3,7 @@ package com.darkkyoung.beddefense;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import com.darkkyoung.beddefense.network.MenuUiPayload;
+import com.darkkyoung.beddefense.network.ChallengeScreenPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -47,7 +48,24 @@ public final class ChallengeMenu {
                 .totalTicks();
     }
 
+    static boolean sendScreen(ServerPlayer player, ChallengeScreenPayload screen) {
+        if(!ServerPlayNetworking.canSend(player,ChallengeScreenPayload.TYPE))return false;
+        ServerPlayNetworking.send(player,screen);
+        return true;
+    }
+
+    private static boolean sendCurrentScreen(ServerPlayer player,MinecraftServer server){
+        var data=ChallengeData.get(server.overworld());
+        var opts=ChallengeOptionsData.get(server.overworld());
+        int page=!data.isStarted()?ChallengeScreenPayload.HOME:data.running()?ChallengeScreenPayload.RUNNING:
+            data.outcome()==ChallengeData.WON?ChallengeScreenPayload.WON:ChallengeScreenPayload.LOST;
+        return sendScreen(player,new ChallengeScreenPayload(page,opts.difficulty(),opts.resetWorldClock(),opts.resetInventory(),
+            data.isStarted()?data.raidPeriod():opts.raidPeriod(),opts.customPeriod(),data.day(overworldClock(server)),
+            data.elapsedTicks(server.overworld().getGameTime()),data.reason(),data.running()&&data.raidPeriod()==0&&data.participating(player.getUUID())));
+    }
+
     public static void show(ServerPlayer player, MinecraftServer server) {
+        if(sendCurrentScreen(player,server))return;
         ChallengeData data = ChallengeData.get(server.overworld());
         // The initial introduction alone expands the chat for all lines.
         // Selecting [게임 시작] sends the regular setup packet and restores vanilla height.
@@ -60,7 +78,7 @@ public final class ChallengeMenu {
             player.sendSystemMessage(Component.literal(data.outcome()==ChallengeData.WON?"§a지난 챌린지 성공!":"§c지난 챌린지 실패: "+data.reason()));
             player.sendSystemMessage(button(" [다시 시작] ", ChatFormatting.GREEN,
                     "/beddefense setup","기존 월드를 보존하고 새 도전의 설정을 엽니다"));
-            player.sendSystemMessage(Component.literal("§7월드 건축물은 유지됩니다. 새 도전 시작 시 참가자 인벤토리는 초기화됩니다."));
+            player.sendSystemMessage(Component.literal("§7월드 건축물은 유지됩니다. 인벤토리 초기화는 설정에서 선택하세요."));
         } else {
             player.sendSystemMessage(Component.literal("§a진행 중 §f"
                     + data.day(overworldClock(server)) + "일차"));
@@ -134,6 +152,7 @@ public final class ChallengeMenu {
     }
 
     public static void status(ServerPlayer player, MinecraftServer server) {
+        if(sendCurrentScreen(player,server))return;
         clearMenuChat(player);
         ChallengeData data = ChallengeData.get(server.overworld());
         if (!data.isStarted()) {

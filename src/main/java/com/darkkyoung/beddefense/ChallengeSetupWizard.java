@@ -282,6 +282,9 @@ public final class ChallengeSetupWizard {
     }
 
     public static void show(ServerPlayer player, Session s) {
+        if(ChallengeMenu.sendScreen(player,new com.darkkyoung.beddefense.network.ChallengeScreenPayload(
+            com.darkkyoung.beddefense.network.ChallengeScreenPayload.SETUP,s.difficulty,s.resetTime,s.resetInventory,
+            s.raidPeriod,s.customPeriod,0,0,"",false)))return;
         ChallengeMenu.clearMenuChat(player);
         player.sendSystemMessage(Component.literal("§6§l──── 베드 디펜스 · 게임 설정 ────"));
         player.sendSystemMessage(Component.literal("§f난이도: §e"+s.difficulty+" §7(쉬움·보통·어려움 전용 레이드)"));

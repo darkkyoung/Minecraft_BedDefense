@@ -22,17 +22,20 @@ public class ClientHudGameTest implements FabricClientGameTest {
             world.getConnection().waitForChunksRender();
             context.runOnClient(mc->mc.options.guiScale().set(2));
             world.getServer().runOnServer(server->server.getPlayerList().getPlayers().getFirst().setGameMode(GameType.SURVIVAL));
-            // Welcome is the only chat state that may temporarily increase vanilla chat height.
             world.getServer().runOnServer(server ->
                     ChallengeMenu.show(server.getPlayerList().getPlayers().getFirst(),server));
-            context.waitFor(mc->com.darkkyoung.beddefense.client.WelcomeChatDisplay.showing());
+            context.waitFor(mc->mc.gui.screen() instanceof com.darkkyoung.beddefense.client.BedDefenseScreen screen
+                &&screen.page()==com.darkkyoung.beddefense.network.ChallengeScreenPayload.HOME);
             context.runOnClient(mc->{
-                if(mc.gui.hud.getChat().getLinesPerPage()<18)
-                    throw new AssertionError("First welcome chat is still clipped to the ordinary number of rows");
+                if(com.darkkyoung.beddefense.client.WelcomeChatDisplay.showing())
+                    throw new AssertionError("New graphical menu must not expand legacy chat");
+                if(mc.getResourceManager().getResource(Identifier.fromNamespaceAndPath("beddefense","textures/gui/night_guardian.png")).isEmpty())
+                    throw new AssertionError("Cinematic menu artwork missing");
             });
-            context.takeScreenshot("r1-welcome-chat-full-height");
+            context.takeScreenshot("alpha24-cinematic-home");
             context.runOnClient(mc->mc.player.connection.sendCommand("beddefense setup"));
-            context.waitFor(mc->!com.darkkyoung.beddefense.client.WelcomeChatDisplay.showing());
+            context.waitFor(mc->mc.gui.screen() instanceof com.darkkyoung.beddefense.client.BedDefenseScreen screen
+                &&screen.page()==com.darkkyoung.beddefense.network.ChallengeScreenPayload.SETUP);
             context.waitTicks(3);
             context.runOnClient(mc->mc.player.connection.sendCommand("beddefense setup time reset"));
             context.runOnClient(mc->mc.player.connection.sendCommand("beddefense setup period 3"));
@@ -44,9 +47,10 @@ public class ClientHudGameTest implements FabricClientGameTest {
                 player.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE,17));
                 player.setItemInHand(InteractionHand.OFF_HAND,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD));
             });
-            context.takeScreenshot("alpha22-inventory-option");
-            // Exercise actual client-side chat closing on the setup confirmation.
-            context.runOnClient(mc->mc.gui.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false)));
+            context.waitFor(mc->mc.gui.screen() instanceof com.darkkyoung.beddefense.client.BedDefenseScreen screen
+                &&!screen.snapshot().resetInventory()&&screen.snapshot().period()==3&&screen.snapshot().resetTime());
+            context.takeScreenshot("alpha24-cinematic-settings");
+            // Confirm while actual graphical setup is open; countdown must close it.
             context.runOnClient(mc->mc.player.connection.sendCommand("beddefense setup confirm"));
             context.waitFor(mc->mc.gui.screen()==null);
             context.waitTicks(65);context.waitFor(mc->BedDefenseHud.hardcoreRisk());
@@ -67,6 +71,11 @@ public class ClientHudGameTest implements FabricClientGameTest {
                 }
             });
             context.takeScreenshot("r1-unregistered-hardcore");
+            context.runOnClient(mc->mc.player.connection.sendCommand("beddefense"));
+            context.waitFor(mc->mc.gui.screen() instanceof com.darkkyoung.beddefense.client.BedDefenseScreen screen
+                &&screen.page()==com.darkkyoung.beddefense.network.ChallengeScreenPayload.RUNNING);
+            context.takeScreenshot("alpha24-cinematic-running");
+            context.runOnClient(mc->mc.gui.screen().onClose());
             context.runOnClient(mc->mc.gui.hud.clearTitles());
             world.getServer().runOnServer(server->{
                 var p=server.getPlayerList().getPlayers().getFirst();var level=server.overworld();BlockPos foot=p.blockPosition().offset(2,0,0);
@@ -116,6 +125,11 @@ public class ClientHudGameTest implements FabricClientGameTest {
             context.waitTicks(4);
             world.getServer().runOnServer(ChallengeLifecycle::dragonKilled);
             context.waitFor(mc->!BedDefenseHud.hardcoreRisk());context.waitTicks(5);context.takeScreenshot("r1-victory-frozen-timer");
+            context.runOnClient(mc->mc.player.connection.sendCommand("beddefense"));
+            context.waitFor(mc->mc.gui.screen() instanceof com.darkkyoung.beddefense.client.BedDefenseScreen screen
+                &&screen.page()==com.darkkyoung.beddefense.network.ChallengeScreenPayload.WON);
+            context.takeScreenshot("alpha24-cinematic-result");
+            context.runOnClient(mc->mc.gui.screen().onClose());
             // Separate new run: only a direct raid HP-zero hit is allowed to play the title.
             context.runOnClient(mc->mc.gui.hud.clearTitles());
             world.getServer().runOnServer(server->{
