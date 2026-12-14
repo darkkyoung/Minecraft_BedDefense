@@ -528,15 +528,15 @@ public class PlayableChallengeGameTest {
             world.getDataStorage().set(RaidStateData.TYPE,lateRaid);
             late.start(world.getGameTime(),ChallengeMenu.overworldClock(server),ChallengeData.PROFILE_NORMAL_264);
             RaidManager.run(server,"time of minecraft:overworld set "+HorrorManager.raidStart(true));
-            late.debugDay(11,ChallengeMenu.overworldClock(server));
+            late.debugDay(5,ChallengeMenu.overworldClock(server));
             ServerPlayer sleeper=survivalPlayer(world);late.join(sleeper.getUUID());
             sleeper.setGameMode(GameType.SURVIVAL);
-            lateRaid.horror().rest(sleeper.getUUID(),11);
-            lateRaid.horror().rollLate(11,0);
+            lateRaid.horror().rest(sleeper.getUUID(),5);
+            lateRaid.horror().rollLate(5,0);
             h.assertTrue(HorrorManager.blocksSleep(sleeper),"selected late night cannot be skipped by sleep");
-            h.assertTrue(HorrorManager.decide(server,late,lateRaid,11)&&lateRaid.horror().targets(sleeper.getUUID(),11),
+            h.assertTrue(HorrorManager.decide(server,late,lateRaid,5)&&lateRaid.horror().targets(sleeper.getUUID(),5),
                 "zero-streak rested player still receives a random horror night");
-            h.assertTrue(!RaidManager.launch(server,11),"random horror replaces ordinary raid");
+            h.assertTrue(!RaidManager.launch(server,5),"random horror replaces ordinary raid");
             server.getPlayerList().remove(sleeper);
             world.getDataStorage().set(ChallengeData.TYPE,new ChallengeData());
             world.getDataStorage().set(RaidStateData.TYPE,new RaidStateData());

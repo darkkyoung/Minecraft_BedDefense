@@ -47,22 +47,22 @@ class HorrorNightTest {
     @Test void lateRandomRollIsIndependentOfSleepAndPersists(){
         var night=new HorrorNight();
         UUID player=UUID.randomUUID();
-        assertFalse(night.rollLate(10,0));
-        assertTrue(night.rollLate(11,19));
-        assertTrue(night.rollLate(11,99));
-        assertFalse(night.rollLate(12,20));
-        assertFalse(night.rollLate(12,0));
-        assertTrue(night.rollLate(13,0));
-        night.rest(player,13);
-        assertEquals(0,night.evaluate(player,13));
-        night.start(13,List.of(player));
-        assertTrue(night.targets(player,13));
-        assertTrue(night.randomNight(13));
+        assertFalse(night.rollLate(4,0));
+        assertTrue(night.rollLate(5,19));
+        assertTrue(night.rollLate(5,99));
+        assertFalse(night.rollLate(6,20));
+        assertFalse(night.rollLate(6,0));
+        assertTrue(night.rollLate(7,0));
+        night.rest(player,7);
+        assertEquals(0,night.evaluate(player,7));
+        night.start(7,List.of(player));
+        assertTrue(night.targets(player,7));
+        assertTrue(night.randomNight(7));
         var loaded=HorrorNight.CODEC.parse(JsonOps.INSTANCE,HorrorNight.CODEC.encodeStart(JsonOps.INSTANCE,night).getOrThrow()).getOrThrow();
-        assertTrue(loaded.randomNight(13));
-        assertTrue(loaded.rollLate(13,99));
-        assertFalse(loaded.rollLate(12,0));
-        assertTrue(loaded.targets(player,13));
+        assertTrue(loaded.randomNight(7));
+        assertTrue(loaded.rollLate(7,99));
+        assertFalse(loaded.rollLate(6,0));
+        assertTrue(loaded.targets(player,7));
         assertTrue(loaded.spawnAt()>=HorrorNight.DECISION_TICK+HorrorNight.MIN_DELAY);
         assertTrue(loaded.spawnAt()<=HorrorNight.DECISION_TICK+HorrorNight.MAX_DELAY);
     }

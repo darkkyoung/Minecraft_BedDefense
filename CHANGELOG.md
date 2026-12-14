@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0-alpha.23+26.4 — Earlier random horror
+- Independent 20% nightly horror begins on challenge day 5 instead of day 11. Existing guaranteed three-sleepless-night rule, saved decisions, one visitor, and combat balance retained.
+
+
 ## 0.2.0-alpha.22+26.4 — Giants and late-night horror
 - Short raid announcement; persistent optional inventory reset (default on). Off retains ordinary inventory, armor and offhand.
 - Real entity SCALE 2/2.5/2.25/2 in enum order, camera framing/reach adjusted. HP and damage unchanged.
