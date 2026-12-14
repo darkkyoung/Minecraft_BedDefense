@@ -462,7 +462,7 @@ public class PlayableChallengeGameTest {
         h.assertTrue(stalker != null && mimic != null && mimic.getMaxHealth()==80 && stalker.getMaxHealth()==100,
                 "both custom entity registrations have their own attributes");
         stalker.assign(target.getUUID(),3);
-        h.assertTrue(stalker.getBbHeight()>=4.5&&mimic.getBbHeight()>=4,"real giant hitboxes");
+        h.assertTrue(stalker.getBbHeight()>=4.5&&mimic.getBbHeight()>=4,"real giant hitboxes: watcher="+stalker.getBbHeight()+" scale="+stalker.getScale()+" mimic="+mimic.getBbHeight()+" scale="+mimic.getScale());
         stalker.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+2.2);
         state.horror().spawned(target.getUUID(),1);
         h.assertTrue(!state.horror().needs(target.getUUID(),3,2)&&!state.horror().needs(target.getUUID(),3,1),

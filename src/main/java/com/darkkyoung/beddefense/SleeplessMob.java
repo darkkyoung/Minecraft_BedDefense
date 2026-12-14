@@ -31,7 +31,11 @@ public final class SleeplessMob extends Monster {
     private Vec3 anchor;
     private boolean closing;
 
-    SleeplessMob(EntityType<? extends SleeplessMob> type, Level level) { super(type, level); }
+    SleeplessMob(EntityType<? extends SleeplessMob> type, Level level) {
+        super(type, level);
+        // The initial dimensions can be cached before LivingEntity attributes are installed.
+        refreshDimensions();
+    }
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder){
         super.defineSynchedData(builder);
         builder.define(ANIMATION,IDLE);
@@ -45,6 +49,7 @@ public final class SleeplessMob extends Monster {
     }
     void assign(UUID player, int day) {
         owner=player; wave=day; setPersistenceRequired();
+        refreshDimensions();
         setHealth(getMaxHealth());
         addEffect(new net.minecraft.world.effect.MobEffectInstance(
             net.minecraft.world.effect.MobEffects.RESISTANCE,-1,0,false,false,false));
