@@ -45,7 +45,7 @@ final class HorrorNight {
     int decidedDay;
     private int visitor, lastVisitor, spawnAt;
     private int lateRollDay;
-    static final int RANDOM_FIRST_DAY=11, RANDOM_PERCENT=20;
+    static final int RANDOM_FIRST_DAY=5, RANDOM_PERCENT=20;
     static final int FIRST_MIN_DELAY=100, FIRST_MAX_DELAY=200;
     static final int MIN_DELAY=200, MAX_DELAY=1200;
     private final Map<String, Sleep> sleep;
