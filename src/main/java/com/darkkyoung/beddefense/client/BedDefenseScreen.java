@@ -113,13 +113,14 @@ public final class BedDefenseScreen extends Screen {
         if(page==HELP){
             art(g,0,73);line(g,12,10,"BED DEFENSE  /  02",GOLD);
             line(g,12,54,"게임 방법",INK);
-            line(g,12,80,"01  100일 안에 엔더 드래곤 처치",GOLD);
-            line(g,12,94,"02  첫 스폰 침대를 지키세요. HP 100",INK);
-            line(g,12,108,"03  에메랄드 1개로 침대 HP 1 회복",INK);
-            line(g,12,122,"04  침대 없이 사망하면 탈락 · 복구 2회",INK);
-            line(g,12,142,"불면 3회째 밤부터 공포 몹 등장",RED);
-            line(g,12,155,"5일차부터 수면과 무관하게 20% 확률",MUTED);
-            line(g,12,172,"설정 완료 후 3초 카운트다운",GOLD);
+            line(g,12,80,"밤이 되면 몬스터들이 당신의 침대를 부수러 옵니다.",GOLD);
+            line(g,12,94,"스폰 침대는 당신의 유일한 부활 지점입니다. (HP 100)",INK);
+            line(g,12,108,"침대가 파괴되면, 당신은 하드코어 상태가 됩니다.",RED);
+            line(g,12,122,"부활할 침대 없이 죽으면 챌린지에서 탈락합니다.",INK);
+            line(g,12,138,"에메랄드로 수리 · 파괴된 침대는 최대 2회 복구",MUTED);
+            line(g,12,156,"하지만 잠들지 않는 밤이 길어질수록...",MUTED);
+            line(g,12,170,"어둠 속 무언가가 당신을 찾아올지도 모릅니다.",RED);
+            line(g,12,190,"목표  ·  100일 안에 엔더 드래곤 처치",GOLD);
             return;
         }
         art(g,0,Math.min(146,h-82));big(g,13,16,"BED DEFENSE",GOLD);
