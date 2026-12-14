@@ -1,6 +1,6 @@
 # Bed Defense
 
-Minecraft Java **26.4 / Fabric / Java 25** — 개발판 `0.2.0-alpha.24+26.4`. [26.3 소스와 안내](https://github.com/darkkyoung/Minecraft_BedDefense/tree/main).
+Minecraft Java **26.4 / Fabric / Java 25** — 개발판 `0.2.0-alpha.25+26.4`. [26.3 소스와 안내](https://github.com/darkkyoung/Minecraft_BedDefense/tree/main).
 
 100일 안에 스폰 침대를 지키고 엔더 드래곤을 처치하는 생존 챌린지입니다.
 
@@ -70,3 +70,6 @@ Minecraft Java **26.4 / Fabric / Java 25** — 개발판 `0.2.0-alpha.24+26.4`. 
 
 ### Alpha.24 — Cinematic UI
 생성한 밤의 침대 수호자 컨셉아트를 게임 JAR에 포함한 전용 인게임 메뉴입니다. 접속 및 `/beddefense`로 메인·진행·결과 화면, 게임 방법, 설정 GUI를 이용합니다. 기존 서버 설정 명령과 3초 카운트다운을 재사용합니다. GUI를 지원하지 않는 클라이언트는 기존 채팅 메뉴를 사용합니다. 공포 발생 규칙 및 게임 밸런스는 Alpha.23과 동일합니다.
+
+### Alpha.25 — 모드 소개 개선
+침대를 파괴하려는 몬스터, 유일한 부활 지점, 침대 파괴 후 하드코어 상태를 중심으로 소개합니다. 공포 이벤트의 정체와 발동 일차·확률은 시작 안내에서 공개하지 않습니다. 게임 규칙은 그대로 유지합니다.
