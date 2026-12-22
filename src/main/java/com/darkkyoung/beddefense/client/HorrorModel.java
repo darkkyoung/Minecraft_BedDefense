@@ -13,6 +13,7 @@ final class HorrorModel extends EntityModel<HorrorModel.State> {
     static final class State extends LivingEntityRenderState {
         int phase;
         float phaseAge;
+        float gripDistance=2.15f;
     }
     private final HorrorKind kind;
     private final WatcherRig watcher;

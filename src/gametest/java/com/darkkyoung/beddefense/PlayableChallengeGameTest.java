@@ -430,7 +430,7 @@ public class PlayableChallengeGameTest {
     }
 
     /** Separate test environment avoids concurrent writes to Overworld challenge data. */
-    @GameTest(environment="beddefense-gametest:sleepless", maxTicks=220, dimension="minecraft:overworld")
+    @GameTest(environment="beddefense-gametest:sleepless", maxTicks=320, dimension="minecraft:overworld")
     public void sleeplessNightReplacesRaidAndStalkerCanGrab(GameTestHelper h) {
         ServerLevel world = h.getLevel();
         var server = world.getServer();
@@ -445,9 +445,9 @@ public class PlayableChallengeGameTest {
         target.setGameMode(GameType.CREATIVE);
         challenge.join(target.getUUID());
         BlockPos pos = h.absolutePos(new BlockPos(2,2,2));
-        for (int x=-3;x<=3;x++) for (int z=-3;z<=3;z++) {
+        for (int x=-8;x<=8;x++) for (int z=-8;z<=8;z++) {
             world.setBlock(pos.offset(x,-1,z),Blocks.STONE.defaultBlockState(),3);
-            for (int y=0;y<6;y++) world.setBlock(pos.offset(x,y,z),Blocks.AIR.defaultBlockState(),3);
+            for (int y=0;y<8;y++) world.setBlock(pos.offset(x,y,z),Blocks.AIR.defaultBlockState(),3);
         }
         target.teleportTo(world,pos.getX()+.5,pos.getY(),pos.getZ()+.5,Set.of(),0,0,false);
         acknowledgeLoaded(target);
@@ -476,7 +476,7 @@ public class PlayableChallengeGameTest {
         h.assertTrue(stalker != null && mimic != null && mimic.getMaxHealth()==80 && stalker.getMaxHealth()==100,
                 "both custom entity registrations have their own attributes");
         stalker.assign(target.getUUID(),3);
-        h.assertTrue(stalker.getBbHeight()>=3.5&&stalker.getBbHeight()<=3.6&&mimic.getBbHeight()>=4,"real collision height: watcher="+stalker.getBbHeight()+" scale="+stalker.getScale()+" mimic="+mimic.getBbHeight()+" scale="+mimic.getScale());
+        h.assertTrue(stalker.getBbHeight()>=4.7&&stalker.getBbHeight()<=4.85&&mimic.getBbHeight()>=4,"real collision height: watcher="+stalker.getBbHeight()+" scale="+stalker.getScale()+" mimic="+mimic.getBbHeight()+" scale="+mimic.getScale());
         stalker.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+2.2);
         state.horror().spawned(target.getUUID(),1);
         h.assertTrue(!state.horror().needs(target.getUUID(),3,2)&&!state.horror().needs(target.getUUID(),3,1),
@@ -487,23 +487,50 @@ public class PlayableChallengeGameTest {
         h.assertTrue(world.addFreshEntity(stalker) && !RaidManager.isTrackedRaider(stalker),
                 "the stalking entity exists outside the normal raid ledger");
         var started = new boolean[]{false};
-        var animationSeen=new boolean[8];
+        var animationSeen=new boolean[12];
+        double[] lift={0};
         for (int i=1;i<=68;i++) h.runAfterDelay(i,()->{
             target.setOnGround(true);
             started[0]|=SleeplessMob.locksMovement(target);
+            if(SleeplessMob.locksMovement(target))lift[0]=Math.max(lift[0],target.getY()-pos.getY());
             animationSeen[stalker.animationPhase()]=true;
         });
         var observations = new boolean[2];
         h.runAfterDelay(70,()->{
             observations[0] = started[0] && !SleeplessMob.locksMovement(target);
             observations[1] = target.getHealth()<20 && target.isAlive();
+            h.assertTrue(lift[0]>=1.0,"real server player was raised by grip, lift="+lift[0]);
+        });
+        // Real special movement, not client-only pose changes. Use the same Watcher and owner.
+        h.runAfterDelay(73,()->{
+            target.teleportTo(world,pos.getX()+.5,pos.getY(),pos.getZ()+.5,Set.of(),0,0,false);
+            acknowledgeLoaded(target);
+            stalker.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+6.2);
+            stalker.setDeltaMovement(Vec3.ZERO);stalker.setOnGround(true);
+            h.assertTrue(stalker.beginWatcherMotion(world,target,SleeplessMob.LEAP),"clear corridor permits actual leap");
+        });
+        h.runAfterDelay(79,()->{
+            h.assertTrue(stalker.getY()>pos.getY()+.5 && stalker.getZ()<pos.getZ()+6.2,"leap physically rises and approaches");
+        });
+        h.runAfterDelay(99,()->{
+            stalker.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+6.2);stalker.setDeltaMovement(Vec3.ZERO);
+            h.assertTrue(stalker.beginWatcherMotion(world,target,SleeplessMob.HOVER),"clear corridor permits actual hover");
+        });
+        h.runAfterDelay(106,()->{
+            h.assertTrue(stalker.isNoGravity()&&stalker.getY()>pos.getY()+.3&&stalker.getZ()<pos.getZ()+6.2,
+                "hover actually rises, advances, and uses transient no-gravity");
+        });
+        h.runAfterDelay(146,()->{
+            h.assertTrue(!stalker.isNoGravity(),"hover always restores gravity");
+            // Get the original attacker out of reach for the three legacy hit fixtures.
+            stalker.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+7.5);stalker.setDeltaMovement(Vec3.ZERO);
         });
         // Reuse this isolated world and victim. Reset health between isolated attack fixtures; production has only one slot.
         var visitors = new HorrorKind[]{HorrorKind.CRAWLER,HorrorKind.MIMIC,HorrorKind.INTRUDER};
         for (int j=0;j<visitors.length;j++) {
             HorrorKind kind=visitors[j];
             var attacker=new SleeplessMob[1];
-            int at=72+j*35;
+            int at=148+j*35;
             h.runAfterDelay(at,()->{
                 target.setHealth(20);
                 target.setDeltaMovement(0,0,0);
@@ -525,8 +552,8 @@ public class PlayableChallengeGameTest {
                 attacker[0].discard();
             });
         }
-        h.runAfterDelay(179,()->server.clockManager().setTotalTicks(clock,2*24000L+RaidManager.SUNRISE_TICK));
-        h.runAfterDelay(185,()->{
+        h.runAfterDelay(255,()->server.clockManager().setTotalTicks(clock,2*24000L+RaidManager.SUNRISE_TICK));
+        h.runAfterDelay(261,()->{
             boolean dawn = stalker.isRemoved() && state.horror().wave==0 && state.remaining()==0;
             String diagnostics = " (ticks="+stalker.tickCount+", ground="+target.onGround()+", distance="+stalker.distanceTo(target)
                 +", health="+target.getHealth()+", grabbed="+started[0]+")";

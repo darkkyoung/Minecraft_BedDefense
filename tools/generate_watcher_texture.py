@@ -18,30 +18,38 @@ def oval(x, y, cx, cy, rx, ry):
 
 def pixel(x,y):
     noise=rng.uniform(-4,4)+2*math.sin(x*.83+y*.37)
-    if x>=144:
-        # Charcoal skin with subtle vertical grain, not repetitive grey bands.
-        val=24+noise+4*math.sin(x*.11+2*math.sin(y*.11))+3*math.sin(x*.46-y*.12)
-        crease=abs(math.sin(x*.13+y*.036))
-        val-=5*smooth((.16-crease)/.16)
-    elif x<128 and y<102:
-        # Continuous wrap, seam at back of head. Fade face into dark scalp and neck.
-        face=oval(x,y,64,48,22,37)
+    if x>=152:
+        # Damp black skin, a few pale tendons on its unnaturally long extremities.
+        val=17+noise+5*math.sin(x*.11+2*math.sin(y*.11))+4*math.sin(x*.46-y*.12)
+        val+=8*smooth((.11-abs(math.sin(x*.23+y*.014)))/.11)
+    elif 130<=x<144 and 107<=y<118:
+        val=222+noise*2+9*math.sin(x*1.5+y*.4) # enamel
+    elif x<128 and y<110:
+        # Broad bone-white face with dark scalp edges. UV is continuous around the skull.
+        face=oval(x,y,64,49,31,56)
         edge=math.sin(x*1.1+y*.31)*.9+math.sin(x*.22-y*.8)*1.2
-        val=20+noise+face*(126+edge*3+8*math.sin(y*.21))
-        eye1=oval(x,y,54.9,40.2,4.3,6.1)
-        eye2=oval(x,y,73.9,43.2,3.7,5.4)
-        socket=max(oval(x,y,54.4,40.5,7.0,9.1),oval(x,y,73.7,43.4,6.0,8.0))
-        val-=face*socket*52
-        val=val*(1-max(eye1,eye2)*.97)+3*max(eye1,eye2)
-        # A thin off-axis fissure, crossing the jaw hinge. No cartoon teeth.
-        slit=oval(x,y,65+1.6*math.sin(y*.11),71.2,1.55,9.0)
-        hollow=oval(x,y,65.3,69.7,4.5,10.0)
-        val-=face*hollow*34
-        val=val*(1-slit*.94)+2*slit
-        val+=face*(oval(x,y,64,53,2.9,7)*9-oval(x,y,60,55,2,6)*8)
+        val=24+noise+face*(193+edge*3+7*math.sin(y*.21))
+        eye1=oval(x,y,51.3,34.9,6.4,9.9)
+        eye2=oval(x,y,76.3,38.3,5.1,11.5)
+        socket=max(oval(x,y,50.7,35.5,9.3,13.0),oval(x,y,76,38.4,8.5,13.7))
+        val-=face*socket*102
+        eye=max(eye1,eye2)
+        val=val*(1-eye*.99)+3*eye
+        # Unequal, very small whitish pupils deep inside the sockets.
+        val+=47*oval(x,y,52.4,36.8,.96,1.24)+30*oval(x,y,75.2,40.1,.73,1.05)
+        # Hollow nostrils and taut cheek shadows.
+        val-=face*44*max(oval(x,y,60,49,2.3,3.8),oval(x,y,67.2,51.4,1.8,3.6))
+        val-=face*50*max(oval(x,y,47,55,3.7,12),oval(x,y,81.1,57,3.4,13))
+        # Dark torn lip band continues onto the real hinged cavity; teeth are separate geometry.
+        mouth=oval(x,y,64.1,68.1,23.7,8.7)
+        val=val*(1-mouth*.96)+4*mouth
+        val-=face*15*oval(x,y,64,91,21,12)
+        # Irregular pale face grain, not a photographed character texture.
+        val+=face*4*math.sin(x*.9+y*1.75)
+        val-=face*19*max(oval(x,y,52+1.2*math.sin(y*.3),49,1.1,11),oval(x,y,76-1.4*math.sin(y*.2),53,1.7,12))
     else:
-        val=8+noise*.32
-    val=int(max(3,min(220,val)))
+        val=4+noise*.20
+    val=int(max(3,min(246,val)))
     return bytes((val,val,val,255))
 
 def chunk(kind,data):
