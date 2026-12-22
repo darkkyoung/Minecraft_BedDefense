@@ -83,11 +83,8 @@ public final class BedDefense implements ModInitializer {
                         })
                         .then(Commands.literal("start")
                                 .executes(ctx -> start(ctx.getSource(), false))
-                                .then(Commands.literal("confirm").requires(BedDefense::canStop)
-                                        .executes(ctx -> start(ctx.getSource(), true))))
-                        .then(Commands.literal("stop").requires(BedDefense::canStop)
-                                .executes(ctx -> bool(ChallengeLifecycle.stop(ctx.getSource().getServer())
-                                    || ChallengeSetupWizard.abort(ctx.getSource().getServer()))))
+                                .then(Commands.literal("confirm").executes(ctx -> start(ctx.getSource(), true))))
+                        .then(Commands.literal("stop").executes(ctx -> stop(ctx.getSource())))
                         .then(Commands.literal("setup")
                                 .executes(ctx -> setup(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException()))
                                 .then(Commands.literal("difficulty")
@@ -222,6 +219,10 @@ public final class BedDefense implements ModInitializer {
         var p=source.getPlayer();
         return Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS).test(source)
             || (p!=null&&source.getServer().isSingleplayerOwner(p.nameAndId()));
+    }
+    private static int stop(net.minecraft.commands.CommandSourceStack source){
+        if(!canStop(source)){source.sendFailure(Component.literal("월드 호스트 또는 관리자만 중단할 수 있습니다."));return 0;}
+        return bool(ChallengeLifecycle.stop(source.getServer())||ChallengeSetupWizard.abort(source.getServer()));
     }
     private static int start(net.minecraft.commands.CommandSourceStack source,boolean confirm) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var server=source.getServer();var player=source.getPlayerOrException();
