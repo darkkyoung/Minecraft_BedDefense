@@ -32,7 +32,7 @@ abstract class HorrorCameraMixin {
                 pos=raised;
                 setPosition(pos);
             }
-            Vec3 diff=mob.getPosition(partial).add(0,2.12*mob.getScale(),0).subtract(pos);
+            Vec3 diff=mob.getPosition(partial).add(0,mob.getEyeHeight(),0).subtract(pos);
             setRotation((float)Math.toDegrees(Math.atan2(-diff.x,diff.z)),
                 (float)-Math.toDegrees(Math.atan2(diff.y,diff.horizontalDistance())));
         } else {

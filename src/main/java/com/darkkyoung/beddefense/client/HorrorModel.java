@@ -15,14 +15,17 @@ final class HorrorModel extends EntityModel<HorrorModel.State> {
         float phaseAge;
     }
     private final HorrorKind kind;
+    private final WatcherRig watcher;
     private final ModelPart hips, spine, neck, head, jaw;
     private final Limb[] limbs = new Limb[2];
     private record Limb(ModelPart arm, ModelPart elbow, ModelPart hand, ModelPart fingers,
                         ModelPart thigh, ModelPart knee, ModelPart foot) {}
 
     HorrorModel(HorrorKind kind) {
-        super(build(kind));
+        super(kind == HorrorKind.WATCHER ? WatcherRig.build() : build(kind));
         this.kind = kind;
+        watcher=kind==HorrorKind.WATCHER?new WatcherRig(root):null;
+        if(watcher!=null){hips=spine=neck=head=jaw=null;return;}
         hips = root.getChild("hips");
         spine = hips.getChild("spine");
         neck = spine.getChild("neck");
@@ -110,6 +113,7 @@ final class HorrorModel extends EntityModel<HorrorModel.State> {
 
     @Override public void setupAnim(State s) {
         super.setupAnim(s);
+        if(watcher!=null){watcher.animate(s);return;}
         float age=s.phaseAge;
         boolean low=kind==HorrorKind.CRAWLER, copy=kind==HorrorKind.MIMIC;
         boolean veil=kind==HorrorKind.INTRUDER, tall=kind==HorrorKind.WATCHER;

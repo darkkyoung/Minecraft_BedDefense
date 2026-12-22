@@ -131,3 +131,6 @@ Modern client receives a separate server menu snapshot payload; welcome, help, s
 The opening introduction and horror rules translation describe the bed-targeting raid, respawn and hardcore risk, and imply an unknown presence after sleepless nights. Exact horror thresholds and probabilities remain in developer documentation, not introductory UI. No gameplay or save changes.
 
 The committed start retains its existing challenge-start announcement and sends a single gold Korean hint: 밤이 오기 전에 침대를 만드세요! Horror hints remain in the introduction, not the post-start announcement.
+
+## Alpha.26 override — Watcher focus
+Newly decided horror nights select WATCHER only; saved visitor IDs and existing encounter slots are unchanged, other three registries and assets stay registered. Watcher SCALE 1.5 (3.54 blocks), saved former default SCALE 2.0 normalized. Original contiguous faceted mesh with wrapped facial atlas, articulated lower jaw, asymmetric tapered limbs and independent finger joints. Client animation phases continue to follow authoritative server phases. Camera frames actual eye height. No changes to HP, damage, sleep threshold, late random roll or bed behavior. Obstacle AI and sound are separate future work.
