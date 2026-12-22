@@ -86,12 +86,8 @@ final class HorrorNight {
     boolean hasPrey(){return !prey.isEmpty();}
     private static boolean validVisitor(int index){return index>=0&&index<HorrorKind.values().length;}
     static HorrorKind choose(int streak,int previous,int roll){
-        int preferred=streak-THRESHOLD;
-        if(validVisitor(preferred)&&preferred!=previous)return HorrorKind.values()[preferred];
-        int count=HorrorKind.values().length-(validVisitor(previous)?1:0);
-        int index=Math.floorMod(roll,count);
-        if(validVisitor(previous)&&index>=previous)index++;
-        return HorrorKind.values()[index];
+        // New events focus on the redesigned Watcher. Saved visitor IDs are unchanged.
+        return HorrorKind.WATCHER;
     }
     void start(int day, Iterable<UUID> players) {
         prey.clear();

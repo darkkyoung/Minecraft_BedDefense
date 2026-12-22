@@ -253,5 +253,10 @@ public final class SleeplessMob extends Monster {
         try { owner = UUID.fromString(in.getStringOr("beddefense_owner", "")); }
         catch (IllegalArgumentException ignored) { owner = null; }
         wave = in.getIntOr("beddefense_wave", 0);
+        // Migration from the giant Watcher: visual proportions and collision stay aligned.
+        if(kind()==HorrorKind.WATCHER){
+            var scale=getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+            if(scale!=null&&scale.getBaseValue()==2.0){scale.setBaseValue(HorrorRegistry.giantScale(kind()));refreshDimensions();}
+        }
     }
 }

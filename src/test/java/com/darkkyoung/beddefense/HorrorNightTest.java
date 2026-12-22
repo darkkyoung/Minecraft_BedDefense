@@ -8,17 +8,9 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HorrorNightTest {
-    @Test void oneVisitorWithNoConsecutiveRepeat(){
-        for(int i=0;i<4;i++)assertEquals(HorrorKind.values()[i],HorrorNight.choose(i+3,-1,0));
-        for(int prev=0;prev<4;prev++){
-            var seen=java.util.EnumSet.noneOf(HorrorKind.class);
-            for(int roll=0;roll<12;roll++){
-                var kind=HorrorNight.choose(7,prev,roll);
-                assertNotEquals(HorrorKind.values()[prev],kind);
-                seen.add(kind);
-            }
-            assertEquals(3,seen.size());
-        }
+    @Test void oneWatcherPerNewNight(){
+        for(int streak=3;streak<=10;streak++)for(int prev=-1;prev<4;prev++)for(int roll=0;roll<12;roll++)
+            assertEquals(HorrorKind.WATCHER,HorrorNight.choose(streak,prev,roll));
         var night=new HorrorNight();
         UUID a=UUID.randomUUID(),b=UUID.randomUUID();
         for(int day=1;day<=3;day++){night.evaluate(a,day);night.evaluate(b,day);}
@@ -37,12 +29,23 @@ class HorrorNightTest {
         assertEquals(3,night.wave);
         night.end();
         night.evaluate(a,4);night.start(4,List.of(a));
-        assertEquals(HorrorKind.CRAWLER,night.visitor());
+        assertEquals(HorrorKind.WATCHER,night.visitor());
         assertTrue(night.spawnAt()>=HorrorNight.DECISION_TICK+HorrorNight.MIN_DELAY);
         assertTrue(night.spawnAt()<=HorrorNight.DECISION_TICK+HorrorNight.MAX_DELAY);
         int delay=night.spawnAt()-HorrorNight.DECISION_TICK;
         night.scheduleFrom(HorrorNight.DECISION_TICK+80);
         assertEquals(HorrorNight.DECISION_TICK+80+delay,night.spawnAt());
+    }
+    @Test void savedOtherVisitorStillLoads(){
+        var night=new HorrorNight();
+        UUID p=UUID.randomUUID();
+        night.start(3,List.of(p));
+        var saved=HorrorNight.CODEC.encodeStart(JsonOps.INSTANCE,night).getOrThrow().getAsJsonObject();
+        saved.addProperty("visitor",HorrorKind.INTRUDER.ordinal());
+        var loaded=HorrorNight.CODEC.parse(JsonOps.INSTANCE,saved).getOrThrow();
+        assertEquals(HorrorKind.INTRUDER,loaded.visitor());
+        assertTrue(loaded.targets(p,3));
+        loaded.end();loaded.start(4,List.of(p));assertEquals(HorrorKind.WATCHER,loaded.visitor());
     }
     @Test void lateRandomRollIsIndependentOfSleepAndPersists(){
         var night=new HorrorNight();
