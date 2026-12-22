@@ -10,6 +10,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GameRenderer.class)
 abstract class HorrorPostMixin {
+    // A cinematic grip hides only rendered hands/items, never changes inventory or gameplay.
+    @Inject(method="renderItemInHand",at=@At("HEAD"),cancellable=true)
+    private void beddefense$hideHeldItems(CallbackInfo ci) {
+        if(HorrorCues.captor()!=null)ci.cancel();
+    }
+
     @Inject(method="update",at=@At("TAIL"))
     private void beddefense$signal(DeltaTracker delta, CallbackInfo ci) {
         if (HorrorCues.monochrome())

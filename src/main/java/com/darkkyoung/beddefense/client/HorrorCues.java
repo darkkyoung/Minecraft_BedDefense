@@ -87,8 +87,8 @@ public final class HorrorCues {
         var mob=captor();
         if (mob!=null) {
             float distance=mob.distanceTo(Minecraft.getInstance().player);
-            float close=(float)Math.toDegrees(2*Math.atan(.265*mob.getScale()/Math.max(.25,Math.hypot(distance,mob.getEyeHeight()-1.89)-.2)));
-            return base+(Math.min(base,Math.max(close,15))-base)*zoom(partial);
+            float close=(float)Math.toDegrees(2*Math.atan(.405*mob.getScale()/Math.max(.25,Math.hypot(distance,mob.getEyeHeight()-1.89)-.2)));
+            return base+(Math.min(base,Math.max(close,22))-base)*zoom(partial);
         }
         if (!full()) return base;
         return Math.max(1f,base+pressure*4-(impact()?(effect==HorrorPayload.BREACH?21:8)*ticks/initial:0));

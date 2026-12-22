@@ -218,6 +218,19 @@ public class ClientHudGameTest implements FabricClientGameTest {
                 if (mc.gameRenderer.getAppliedPostEffects().contains(com.darkkyoung.beddefense.client.HorrorCues.MONO))
                     throw new AssertionError("Grip effect outlived its release packet");
             });
+            // Observe the new silhouette at actual nighttime, after the view is restored.
+            world.getServer().runOnServer(server->{
+                var player=server.getPlayerList().getPlayers().getFirst();var mob=(SleeplessMob)server.overworld().getEntity(shotEntity[0]);
+                var flat=mob.position().subtract(player.position()).multiply(1,0,1).normalize().scale(5.5);
+                mob.setPos(player.getX()+flat.x,player.getY(),player.getZ()+flat.z);
+                mob.animationPhase(SleeplessMob.WATCH);
+                RaidManager.run(server,"time of minecraft:overworld set 18000");
+                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,mob.position().add(0,1.76,0));
+            });
+            context.waitTicks(15);
+            context.takeScreenshot("alpha26-watcher-night");
+            world.getServer().runOnServer(server->RaidManager.run(server,"time of minecraft:overworld set 1000"));
+            context.waitTicks(5);
             for (HorrorKind kind : new HorrorKind[]{HorrorKind.CRAWLER,HorrorKind.MIMIC,HorrorKind.INTRUDER}) {
                 world.getServer().runOnServer(server->{
                     var level=server.overworld();
