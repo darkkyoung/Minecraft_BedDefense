@@ -206,9 +206,12 @@ public class PlayableChallengeGameTest {
                     RaidManager.configureRaider(speed,51,1,"minecraft:zombie");
                     h.assertTrue(speed.getEffect(MobEffects.SPEED)!=null&&speed.getEffect(MobEffects.SPEED).getAmplifier()==2,"real Speed III effect");
                     raid.track(speed.getUUID(),new RaidStateData.Raider("minecraft:overworld",p.getUUID().toString(),51,2));RaidManager.onLoad(speed,world);
-                    p.teleportTo(relocated.getX()+22,relocated.getY(),relocated.getZ());
-                    RaidManager.moveRaiders(server,raid);h.assertTrue(RaidManager.bedTarget(speed.getUUID())!=null,"mob chooses nearer bed");
-                    p.teleportTo(speed.getX()+1,speed.getY(),speed.getZ());RaidManager.moveRaiders(server,raid);
+                    p.teleportTo(relocated.getX()+22,relocated.getY(),relocated.getZ());acknowledgeLoaded(p);
+                    RaidManager.moveRaiders(server,raid);h.assertTrue(RaidManager.bedTarget(speed.getUUID())!=null,
+                        "mob chooses nearer bed: bed="+SpawnBedData.get(world).getPosition(p.getUUID())
+                        +" bedState="+BedVitalData.get(world).state(p.getUUID())+" player="+p.position()
+                        +" mob="+speed.position()+" loaded="+(world.getEntity(speed.getUUID())!=null));
+                    p.teleportTo(speed.getX()+1,speed.getY(),speed.getZ());acknowledgeLoaded(p);RaidManager.moveRaiders(server,raid);
                     h.assertTrue(RaidManager.bedTarget(speed.getUUID())==null&&speed.getTarget()==p,"same mob switches to nearer player");
                     RaidManager.stop(server);
                     // Actual death callback + vanilla player replacement + Fabric AFTER_RESPAWN.
@@ -522,8 +525,8 @@ public class PlayableChallengeGameTest {
         });
         h.runAfterDelay(146,()->{
             h.assertTrue(!stalker.isNoGravity(),"hover always restores gravity");
-            // Get the original attacker out of reach for the three legacy hit fixtures.
-            stalker.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+7.5);stalker.setDeltaMovement(Vec3.ZERO);
+            // Retire this fixture so its new pursuit cannot interfere with legacy visitors.
+            stalker.discard();
         });
         // Reuse this isolated world and victim. Reset health between isolated attack fixtures; production has only one slot.
         var visitors = new HorrorKind[]{HorrorKind.CRAWLER,HorrorKind.MIMIC,HorrorKind.INTRUDER};
@@ -552,9 +555,17 @@ public class PlayableChallengeGameTest {
                 attacker[0].discard();
             });
         }
+        var dawnMob=new SleeplessMob[1];
+        h.runAfterDelay(251,()->{
+            var visitor=HorrorRegistry.TALL_ONE.create(world,EntitySpawnReason.EVENT);
+            visitor.assign(target.getUUID(),3);
+            visitor.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+6.2);
+            dawnMob[0]=visitor;
+            h.assertTrue(world.addFreshEntity(visitor),"live visitor for actual dawn retirement");
+        });
         h.runAfterDelay(255,()->server.clockManager().setTotalTicks(clock,2*24000L+RaidManager.SUNRISE_TICK));
         h.runAfterDelay(261,()->{
-            boolean dawn = stalker.isRemoved() && state.horror().wave==0 && state.remaining()==0;
+            boolean dawn = dawnMob[0].isRemoved() && state.horror().wave==0 && state.remaining()==0;
             String diagnostics = " (ticks="+stalker.tickCount+", ground="+target.onGround()+", distance="+stalker.distanceTo(target)
                 +", health="+target.getHealth()+", grabbed="+started[0]+")";
             server.getPlayerList().remove(target);
