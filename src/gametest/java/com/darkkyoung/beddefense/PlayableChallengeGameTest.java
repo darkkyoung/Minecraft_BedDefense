@@ -512,16 +512,24 @@ public class PlayableChallengeGameTest {
             stalker.setDeltaMovement(Vec3.ZERO);stalker.setOnGround(true);
             h.assertTrue(stalker.beginWatcherMotion(world,target,SleeplessMob.LEAP),"clear corridor permits actual leap");
         });
-        h.runAfterDelay(79,()->{
-            h.assertTrue(stalker.getY()>pos.getY()+.5 && stalker.getZ()<pos.getZ()+6.2,"leap physically rises and approaches");
+        var leapPeak=new double[2];
+        for(int t=74;t<=84;t++)h.runAfterDelay(t,()->{
+            leapPeak[0]=Math.max(leapPeak[0],stalker.getY()-pos.getY());
+            leapPeak[1]=Math.max(leapPeak[1],pos.getZ()+6.2-stalker.getZ());
+        });
+        h.runAfterDelay(85,()->{
+            h.assertTrue(leapPeak[0]>.5 && leapPeak[1]>.5,"leap physically rises and approaches: rise="+leapPeak[0]+" approach="+leapPeak[1]);
         });
         h.runAfterDelay(99,()->{
             stalker.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+6.2);stalker.setDeltaMovement(Vec3.ZERO);
             h.assertTrue(stalker.beginWatcherMotion(world,target,SleeplessMob.HOVER),"clear corridor permits actual hover");
         });
-        h.runAfterDelay(106,()->{
-            h.assertTrue(stalker.isNoGravity()&&stalker.getY()>pos.getY()+.3&&stalker.getZ()<pos.getZ()+6.2,
-                "hover actually rises, advances, and uses transient no-gravity");
+        var hoverSeen=new boolean[]{false};
+        for(int t=100;t<=112;t++)h.runAfterDelay(t,()->{
+            hoverSeen[0]|=stalker.isNoGravity()&&stalker.getY()>pos.getY()+.3&&stalker.getZ()<pos.getZ()+5.9;
+        });
+        h.runAfterDelay(113,()->{
+            h.assertTrue(hoverSeen[0],"hover actually rises, advances, and uses transient no-gravity");
         });
         h.runAfterDelay(146,()->{
             h.assertTrue(!stalker.isNoGravity(),"hover always restores gravity");

@@ -30,7 +30,7 @@ public final class SleeplessMob extends Monster {
     static final double LIFT_HEIGHT=1.55;
     private int motion, motionTicks, motionDelay=25;
     private double hoverHeight;
-    private Vec3 gripGoal,gripLast;
+    private Vec3 gripGoal,gripLast,flightStep=Vec3.ZERO;
     private int observedPhase=-1, observedTick;
     private int strikeTicks;
     private UUID owner;
@@ -117,14 +117,15 @@ public final class SleeplessMob extends Monster {
         switch(next){
             case LEAP -> {
                 if(!onGround()||distance<4.2||!clearStep(world,this,dir.scale(.75).add(0,.63,0)))return false;
-                setNoGravity(false);getNavigation().stop();
-                setDeltaMovement(dir.scale(Math.clamp((distance-2)/7,.47,.82)).add(0,.62,0));
+                setNoGravity(true);getNavigation().stop();
+                flightStep=dir.scale(Math.clamp((distance-2)/7,.47,.82)).add(0,.62,0);
+                setDeltaMovement(Vec3.ZERO);
                 motionTicks=18;
             }
             case HOVER -> {
                 if(!clearStep(world,this,dir.scale(.28).add(0,.32,0)))return false;
                 getNavigation().stop();hoverHeight=getY()+.95+getRandom().nextDouble()*.6;
-                setNoGravity(true);setDeltaMovement(dir.scale(.28).add(0,.21,0));
+                setNoGravity(true);setDeltaMovement(Vec3.ZERO);
                 motionTicks=24+getRandom().nextInt(19);
             }
             case SNAP -> {
@@ -144,7 +145,7 @@ public final class SleeplessMob extends Monster {
     }
     private void endWatcherMotion(){
         if(motion==0)return;
-        if(motion==HOVER){setNoGravity(false);setDeltaMovement(getDeltaMovement().multiply(.25,0,.25));}
+        if(motion==HOVER||motion==LEAP){setNoGravity(false);setDeltaMovement(Vec3.ZERO);flightStep=Vec3.ZERO;}
         if(motion!=0)getNavigation().stop();
         motion=motionTicks=0;
         motionDelay=25+getRandom().nextInt(66);
@@ -152,7 +153,7 @@ public final class SleeplessMob extends Monster {
     private boolean tickWatcherMotion(ServerLevel world,ServerPlayer target){
         if(motion==0)return false;
         double range=distanceToSqr(target);
-        if(--motionTicks<=0||!hasLineOfSight(target)||range<11.5||(motion==LEAP&&onGround()&&motionTicks<13)){
+        if(--motionTicks<=0||!hasLineOfSight(target)||range<11.5){
             endWatcherMotion();return false;
         }
         face(target);getLookControl().setLookAt(target,90,60);
@@ -161,7 +162,17 @@ public final class SleeplessMob extends Monster {
             double vy=Math.clamp((hoverHeight-getY())*.18,-.18,.23);
             var step=direction.scale(.33+getRandom().nextDouble()*.045).add(0,vy,0);
             if(!clearStep(world,this,step)){endWatcherMotion();return false;}
-            setDeltaMovement(step);
+            // Explicit movement prevents ground navigation/travel from cancelling the hovering velocity.
+            getNavigation().stop();
+            move(net.minecraft.world.entity.MoverType.SELF,step);
+            setDeltaMovement(Vec3.ZERO);
+        }else if(motion==LEAP){
+            Vec3 step=flightStep;
+            if(!clearStep(world,this,step)){endWatcherMotion();return false;}
+            getNavigation().stop();
+            move(net.minecraft.world.entity.MoverType.SELF,step);
+            flightStep=step.multiply(.97,1,.97).add(0,-.082,0);
+            setDeltaMovement(Vec3.ZERO);
         }else if(motion==SKITTER&&tickCount%10==0)getNavigation().moveTo(target,1.68);
         else if(motion==SNAP)getNavigation().stop();
         animationPhase(motion);
