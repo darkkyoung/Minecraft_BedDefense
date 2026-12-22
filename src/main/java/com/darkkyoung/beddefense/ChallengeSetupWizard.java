@@ -113,6 +113,14 @@ public final class ChallengeSetupWizard {
         persist(server,s);show(player,s);
         return true;
     }
+    static boolean abort(MinecraftServer server) {
+        Session s=SESSIONS.remove(server);
+        if(s==null)return false;
+        restoreGameModes(server,s);
+        server.getPlayerList().broadcastSystemMessage(Component.literal("§e게임 시작을 취소했습니다."),false);
+        return true;
+    }
+
     public static boolean cancel(MinecraftServer server, ServerPlayer player) {
         Session s = controlled(server,player);
         if(s==null)return false;

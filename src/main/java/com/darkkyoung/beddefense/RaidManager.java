@@ -74,7 +74,11 @@ public final class RaidManager {
     public static boolean launch(MinecraftServer server,int day){
         ChallengeData challenge=ChallengeData.get(server.overworld());
         RaidStateData state=RaidStateData.get(server.overworld());
-        if(!challenge.running()||state.active()||day<=state.lastRaidDay()||day>100)return false;
+        if(!challenge.running()||state.active()||day<=state.lastRaidDay()||day<1||day>100)return false;
+        // All entry points (including operator test commands) must honor the nightly decision.
+        long clock=ChallengeMenu.overworldClock(server), time=Math.floorMod(clock,24000);
+        if(challenge.sleeplessHorror()&&(day!=challenge.day(clock)||time<HorrorNight.DECISION_TICK
+                ||time>=SUNRISE_TICK||HorrorManager.decide(server,challenge,state,day)))return false;
         int roster=RaidSchedule.roster(day,challenge.raidPeriod(),ChallengeOptionsData.get(server.overworld()).raidStride());
         boolean hard=hardMode(server), normal=normalV2Mode(server);
         boolean randomHard=randomizedHardMode(server), randomized=randomHard||normal;

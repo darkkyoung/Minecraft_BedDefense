@@ -68,6 +68,7 @@ final class HorrorNight {
         return sleep.compute(player.toString(), (key, previous) ->
             (previous == null ? Sleep.EMPTY : previous).evaluate(day)).streak;
     }
+    int streak(UUID player) { return sleep.getOrDefault(player.toString(), Sleep.EMPTY).streak(); }
     boolean rest(UUID player, int day) {
         String key = player.toString();
         Sleep previous = sleep.getOrDefault(key, Sleep.EMPTY);
