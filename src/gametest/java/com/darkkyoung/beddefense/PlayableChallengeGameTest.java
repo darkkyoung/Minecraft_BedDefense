@@ -206,9 +206,12 @@ public class PlayableChallengeGameTest {
                     RaidManager.configureRaider(speed,51,1,"minecraft:zombie");
                     h.assertTrue(speed.getEffect(MobEffects.SPEED)!=null&&speed.getEffect(MobEffects.SPEED).getAmplifier()==2,"real Speed III effect");
                     raid.track(speed.getUUID(),new RaidStateData.Raider("minecraft:overworld",p.getUUID().toString(),51,2));RaidManager.onLoad(speed,world);
-                    p.teleportTo(relocated.getX()+22,relocated.getY(),relocated.getZ());
-                    RaidManager.moveRaiders(server,raid);h.assertTrue(RaidManager.bedTarget(speed.getUUID())!=null,"mob chooses nearer bed");
-                    p.teleportTo(speed.getX()+1,speed.getY(),speed.getZ());RaidManager.moveRaiders(server,raid);
+                    p.teleportTo(relocated.getX()+22,relocated.getY(),relocated.getZ());acknowledgeLoaded(p);
+                    RaidManager.moveRaiders(server,raid);h.assertTrue(RaidManager.bedTarget(speed.getUUID())!=null,
+                        "mob chooses nearer bed: bed="+SpawnBedData.get(world).getPosition(p.getUUID())
+                        +" bedState="+BedVitalData.get(world).state(p.getUUID())+" player="+p.position()
+                        +" mob="+speed.position()+" loaded="+(world.getEntity(speed.getUUID())!=null));
+                    p.teleportTo(speed.getX()+1,speed.getY(),speed.getZ());acknowledgeLoaded(p);RaidManager.moveRaiders(server,raid);
                     h.assertTrue(RaidManager.bedTarget(speed.getUUID())==null&&speed.getTarget()==p,"same mob switches to nearer player");
                     RaidManager.stop(server);
                     // Actual death callback + vanilla player replacement + Fabric AFTER_RESPAWN.
@@ -430,7 +433,7 @@ public class PlayableChallengeGameTest {
     }
 
     /** Separate test environment avoids concurrent writes to Overworld challenge data. */
-    @GameTest(environment="beddefense-gametest:sleepless", maxTicks=220, dimension="minecraft:overworld")
+    @GameTest(environment="beddefense-gametest:sleepless", maxTicks=320, dimension="minecraft:overworld")
     public void sleeplessNightReplacesRaidAndStalkerCanGrab(GameTestHelper h) {
         ServerLevel world = h.getLevel();
         var server = world.getServer();
@@ -445,9 +448,13 @@ public class PlayableChallengeGameTest {
         target.setGameMode(GameType.CREATIVE);
         challenge.join(target.getUUID());
         BlockPos pos = h.absolutePos(new BlockPos(2,2,2));
-        for (int x=-3;x<=3;x++) for (int z=-3;z<=3;z++) {
+        // The embedded player does not maintain vanilla view-distance tickets like a real client.
+        // Force the entire motion arena so a leap across a chunk boundary keeps ticking.
+        for(int x=(pos.getX()-9)>>4;x<=(pos.getX()+9)>>4;x++)
+            for(int z=(pos.getZ()-9)>>4;z<=(pos.getZ()+9)>>4;z++)world.setChunkForced(x,z,true);
+        for (int x=-8;x<=8;x++) for (int z=-8;z<=8;z++) {
             world.setBlock(pos.offset(x,-1,z),Blocks.STONE.defaultBlockState(),3);
-            for (int y=0;y<6;y++) world.setBlock(pos.offset(x,y,z),Blocks.AIR.defaultBlockState(),3);
+            for (int y=0;y<8;y++) world.setBlock(pos.offset(x,y,z),Blocks.AIR.defaultBlockState(),3);
         }
         target.teleportTo(world,pos.getX()+.5,pos.getY(),pos.getZ()+.5,Set.of(),0,0,false);
         acknowledgeLoaded(target);
@@ -476,7 +483,7 @@ public class PlayableChallengeGameTest {
         h.assertTrue(stalker != null && mimic != null && mimic.getMaxHealth()==80 && stalker.getMaxHealth()==100,
                 "both custom entity registrations have their own attributes");
         stalker.assign(target.getUUID(),3);
-        h.assertTrue(stalker.getBbHeight()>=3.5&&stalker.getBbHeight()<=3.6&&mimic.getBbHeight()>=4,"real collision height: watcher="+stalker.getBbHeight()+" scale="+stalker.getScale()+" mimic="+mimic.getBbHeight()+" scale="+mimic.getScale());
+        h.assertTrue(stalker.getBbHeight()>=4.7&&stalker.getBbHeight()<=4.85&&mimic.getBbHeight()>=4,"real collision height: watcher="+stalker.getBbHeight()+" scale="+stalker.getScale()+" mimic="+mimic.getBbHeight()+" scale="+mimic.getScale());
         stalker.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+2.2);
         state.horror().spawned(target.getUUID(),1);
         h.assertTrue(!state.horror().needs(target.getUUID(),3,2)&&!state.horror().needs(target.getUUID(),3,1),
@@ -487,23 +494,76 @@ public class PlayableChallengeGameTest {
         h.assertTrue(world.addFreshEntity(stalker) && !RaidManager.isTrackedRaider(stalker),
                 "the stalking entity exists outside the normal raid ledger");
         var started = new boolean[]{false};
-        var animationSeen=new boolean[8];
+        var animationSeen=new boolean[12];
+        double[] lift={0};
         for (int i=1;i<=68;i++) h.runAfterDelay(i,()->{
             target.setOnGround(true);
             started[0]|=SleeplessMob.locksMovement(target);
+            if(SleeplessMob.locksMovement(target))lift[0]=Math.max(lift[0],target.getY()-pos.getY());
             animationSeen[stalker.animationPhase()]=true;
         });
         var observations = new boolean[2];
         h.runAfterDelay(70,()->{
             observations[0] = started[0] && !SleeplessMob.locksMovement(target);
             observations[1] = target.getHealth()<20 && target.isAlive();
+            h.assertTrue(lift[0]>=1.0,"real server player was raised by grip, lift="+lift[0]);
+        });
+        // Real special movement, not client-only pose changes. Isolate each action
+        // from the attack recovery/cooldown and pending damage of the grip fixture.
+        var moving=new SleeplessMob[1];
+        h.runAfterDelay(73,()->{
+            stalker.discard();
+            target.setHealth(20);
+            target.teleportTo(world,pos.getX()+.5,pos.getY(),pos.getZ()+.5,Set.of(),0,0,false);
+            acknowledgeLoaded(target);
+            target.setDeltaMovement(Vec3.ZERO);
+            var mob=HorrorRegistry.TALL_ONE.create(world,EntitySpawnReason.EVENT);
+            mob.assign(target.getUUID(),3);
+            mob.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+6.2);
+            mob.setOnGround(true);
+            h.assertTrue(world.addFreshEntity(mob),"fresh leap fixture");
+            moving[0]=mob;
+            h.assertTrue(mob.beginWatcherMotion(world,target,SleeplessMob.LEAP),"clear corridor permits actual leap");
+        });
+        var leapPeak=new double[2];
+        for(int t=74;t<=84;t++)h.runAfterDelay(t,()->{
+            leapPeak[0]=Math.max(leapPeak[0],moving[0].getY()-pos.getY());
+            leapPeak[1]=Math.max(leapPeak[1],pos.getZ()+6.2-moving[0].getZ());
+        });
+        h.runAfterDelay(85,()->{
+            h.assertTrue(leapPeak[0]>.5 && leapPeak[1]>.5,"leap physically rises and approaches: rise="+leapPeak[0]+" approach="+leapPeak[1]+" age="+moving[0].tickCount+" phase="+moving[0].animationPhase()+" removed="+moving[0].isRemoved());
+        });
+        h.runAfterDelay(99,()->{
+            moving[0].discard();
+            target.teleportTo(world,pos.getX()+.5,pos.getY(),pos.getZ()+.5,Set.of(),0,0,false);
+            acknowledgeLoaded(target);
+            target.setDeltaMovement(Vec3.ZERO);
+            var mob=HorrorRegistry.TALL_ONE.create(world,EntitySpawnReason.EVENT);
+            mob.assign(target.getUUID(),3);
+            mob.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+6.2);
+            mob.setOnGround(true);
+            h.assertTrue(world.addFreshEntity(mob),"fresh hover fixture");
+            moving[0]=mob;
+            h.assertTrue(mob.beginWatcherMotion(world,target,SleeplessMob.HOVER),"clear corridor permits actual hover");
+        });
+        var hoverSeen=new boolean[]{false};
+        for(int t=100;t<=112;t++)h.runAfterDelay(t,()->{
+            var mob=moving[0];
+            hoverSeen[0]|=mob.isNoGravity()&&mob.getY()>pos.getY()+.3&&mob.getZ()<pos.getZ()+5.9;
+        });
+        h.runAfterDelay(113,()->{
+            h.assertTrue(hoverSeen[0],"hover actually rises, advances, and uses transient no-gravity: age="+moving[0].tickCount+" phase="+moving[0].animationPhase()+" removed="+moving[0].isRemoved());
+        });
+        h.runAfterDelay(146,()->{
+            h.assertTrue(!moving[0].isNoGravity(),"hover always restores gravity");
+            moving[0].discard();
         });
         // Reuse this isolated world and victim. Reset health between isolated attack fixtures; production has only one slot.
         var visitors = new HorrorKind[]{HorrorKind.CRAWLER,HorrorKind.MIMIC,HorrorKind.INTRUDER};
         for (int j=0;j<visitors.length;j++) {
             HorrorKind kind=visitors[j];
             var attacker=new SleeplessMob[1];
-            int at=72+j*35;
+            int at=148+j*35;
             h.runAfterDelay(at,()->{
                 target.setHealth(20);
                 target.setDeltaMovement(0,0,0);
@@ -525,12 +585,22 @@ public class PlayableChallengeGameTest {
                 attacker[0].discard();
             });
         }
-        h.runAfterDelay(179,()->server.clockManager().setTotalTicks(clock,2*24000L+RaidManager.SUNRISE_TICK));
-        h.runAfterDelay(185,()->{
-            boolean dawn = stalker.isRemoved() && state.horror().wave==0 && state.remaining()==0;
+        var dawnMob=new SleeplessMob[1];
+        h.runAfterDelay(251,()->{
+            var visitor=HorrorRegistry.TALL_ONE.create(world,EntitySpawnReason.EVENT);
+            visitor.assign(target.getUUID(),3);
+            visitor.setPos(pos.getX()+.5,pos.getY(),pos.getZ()+6.2);
+            dawnMob[0]=visitor;
+            h.assertTrue(world.addFreshEntity(visitor),"live visitor for actual dawn retirement");
+        });
+        h.runAfterDelay(255,()->server.clockManager().setTotalTicks(clock,2*24000L+RaidManager.SUNRISE_TICK));
+        h.runAfterDelay(261,()->{
+            boolean dawn = dawnMob[0].isRemoved() && state.horror().wave==0 && state.remaining()==0;
             String diagnostics = " (ticks="+stalker.tickCount+", ground="+target.onGround()+", distance="+stalker.distanceTo(target)
                 +", health="+target.getHealth()+", grabbed="+started[0]+")";
             server.getPlayerList().remove(target);
+            for(int x=(pos.getX()-9)>>4;x<=(pos.getX()+9)>>4;x++)
+                for(int z=(pos.getZ()-9)>>4;z<=(pos.getZ()+9)>>4;z++)world.setChunkForced(x,z,false);
             world.getDataStorage().set(ChallengeData.TYPE, new ChallengeData());
             world.getDataStorage().set(RaidStateData.TYPE, new RaidStateData());
             h.assertTrue(observations[0], "stalker grip starts and releases on the actual server" + diagnostics);

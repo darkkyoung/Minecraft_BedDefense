@@ -27,12 +27,7 @@ abstract class HorrorCameraMixin {
         var mob=HorrorCues.captor();
         if (mob != null) {
             Vec3 pos=camera.position();
-            var raised=pos.add(0,.27*HorrorCues.zoom(partial),0);
-            if (mob.level().getBlockState(net.minecraft.core.BlockPos.containing(raised)).isAir()) {
-                pos=raised;
-                setPosition(pos);
-            }
-            Vec3 diff=mob.getPosition(partial).add(0,mob.getEyeHeight(),0).subtract(pos);
+            Vec3 diff=mob.getPosition(partial).add(0,mob.getEyeHeight()-.32,0).subtract(pos);
             setRotation((float)Math.toDegrees(Math.atan2(-diff.x,diff.z)),
                 (float)-Math.toDegrees(Math.atan2(diff.y,diff.horizontalDistance())));
         } else {

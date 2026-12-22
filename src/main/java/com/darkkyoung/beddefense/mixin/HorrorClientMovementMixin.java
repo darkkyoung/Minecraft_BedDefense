@@ -15,6 +15,6 @@ abstract class HorrorClientMovementMixin {
         LocalPlayer player = (LocalPlayer)(Object)this;
         player.xxa = player.zza = 0;
         player.setJumping(false);
-        player.setDeltaMovement(0, Math.min(0, player.getDeltaMovement().y), 0);
+        player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
     }
 }

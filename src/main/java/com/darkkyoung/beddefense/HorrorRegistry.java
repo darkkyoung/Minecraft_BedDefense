@@ -25,9 +25,9 @@ public final class HorrorRegistry {
     }
 
     private HorrorRegistry() {}
-    public static double giantScale(HorrorKind kind){return switch(kind){case WATCHER -> 1.5;case INTRUDER -> 2.0;case CRAWLER -> 2.5;case MIMIC -> 2.25;};}
+    public static double giantScale(HorrorKind kind){return switch(kind){case WATCHER -> 1.85;case INTRUDER -> 2.0;case CRAWLER -> 2.5;case MIMIC -> 2.25;};}
     static void init() {
-        TALL_ONE = register(HorrorKind.WATCHER.id, 0.69f, 2.36f);
+        TALL_ONE = register(HorrorKind.WATCHER.id, 0.69f, 2.58f);
         MIMIC = register(HorrorKind.MIMIC.id, 0.60f, 1.92f);
         CRAWLER = register(HorrorKind.CRAWLER.id, .82f, 1.60f);
         INTRUDER = register(HorrorKind.INTRUDER.id, .68f, 2.24f);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-alpha.28+26.4 — Watcher aberrant anatomy and hunt
+- Return to the giant, pale-faced, spindly Watcher silhouette: 4.77-block standing collider, connected curved skull, huge hinged mouth, 26 uneven 3D teeth, elongated independently rigged arms/legs/fingers. Migrate prior default scales.
+- Stepped asymmetric spider-like scuttle, sudden actual leaps, bounded temporary hovering, clear-corridor snaps and variable server-side selection. Walls, loaded chunks, collision and fluids remain checked; no new block destruction.
+- Grip now raises the actual player up to 1.55 blocks along a collision-checked path and frames the face; arms use two-link reach and fingers curl around the victim. Same direct damage and release rules; no permanent player gravity change.
+- Client pose/camera screenshots plus server acceptance for actual lift, leap, hover and restoration of gravity.
+
 ## 0.2.0-alpha.27+26.4 — Creative horror and safe restart
 - Creative participants accrue insomnia and receive Watcher choreography without changing vanilla damage immunity. Night evaluation includes active participants outside Overworld; spawning waits for Overworld return. Empty participant lists defer the night decision.
 - All regular raid entry points including debug raid must pass the horror decision; debug time keeps the absolute day. Read-only debug state displays horror enabled, streak and decision day.

@@ -18,6 +18,7 @@ final class HorrorRenderer extends MobRenderer<SleeplessMob, HorrorModel.State, 
         super.extractRenderState(mob,state,partial);
         state.phase=mob.animationPhase();
         state.phaseAge=mob.animationAge(partial);
+        state.gripDistance=mob.gripDistance();
         if (state.phase==SleeplessMob.GRIP) state.bodyRot=mob.getYHeadRot();
     }
     @Override public Identifier getTextureLocation(HorrorModel.State state) { return skin; }

@@ -166,7 +166,7 @@ public class ClientHudGameTest implements FabricClientGameTest {
                 var mob=HorrorRegistry.TALL_ONE.create(level,net.minecraft.world.entity.EntitySpawnReason.EVENT);
                 if (mob == null) throw new AssertionError("Horror entity not registered");
                 var facing=player.getDirection();
-                mob.setPos(player.getX()+facing.getStepX()*5.5,player.getY(),player.getZ()+facing.getStepZ()*5.5);
+                mob.setPos(player.getX()+facing.getStepX()*7.5,player.getY(),player.getZ()+facing.getStepZ()*7.5);
                 float yaw=facing.toYRot()+180;
                 mob.setYRot(yaw);
                 mob.setYHeadRot(yaw);
@@ -175,16 +175,16 @@ public class ClientHudGameTest implements FabricClientGameTest {
                 mob.setNoGravity(true);
                 if (!level.addFreshEntity(mob)) throw new AssertionError("Could not add client renderer fixture");
                 shotEntity[0]=mob.getId();
-                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,mob.position().add(0,1.76,0));
+                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,mob.position().add(0,2.35,0));
             });
             context.waitFor(mc->mc.level.getEntity(shotEntity[0]) instanceof SleeplessMob);
             context.waitTicks(6);
-            context.takeScreenshot("alpha26-watcher-idle-fullbody");
-            for(int phase:new int[]{SleeplessMob.WATCH,SleeplessMob.WALK,SleeplessMob.RUN,SleeplessMob.STRIKE,SleeplessMob.RECOVER}){
+            context.takeScreenshot("alpha28-watcher-idle-fullbody");
+            for(int phase:new int[]{SleeplessMob.WATCH,SleeplessMob.WALK,SleeplessMob.RUN,SleeplessMob.SKITTER,SleeplessMob.LEAP,SleeplessMob.HOVER,SleeplessMob.SNAP,SleeplessMob.STRIKE,SleeplessMob.RECOVER}){
                 world.getServer().runOnServer(server->((SleeplessMob)server.overworld().getEntity(shotEntity[0])).animationPhase(phase));
                 context.waitFor(mc->((SleeplessMob)mc.level.getEntity(shotEntity[0])).animationPhase()==phase);
                 context.waitTicks(phase==SleeplessMob.STRIKE?2:7);
-                context.takeScreenshot("alpha26-watcher-phase-"+phase);
+                context.takeScreenshot("alpha28-watcher-phase-"+phase);
             }
             world.getServer().runOnServer(server->{
                 var player=server.getPlayerList().getPlayers().getFirst();var mob=(SleeplessMob)server.overworld().getEntity(shotEntity[0]);
@@ -196,22 +196,30 @@ public class ClientHudGameTest implements FabricClientGameTest {
             world.getServer().runOnServer(server->((SleeplessMob)server.overworld().getEntity(shotEntity[0])).animationPhase(SleeplessMob.WINDUP));
             context.waitFor(mc->((SleeplessMob)mc.level.getEntity(shotEntity[0])).animationPhase()==SleeplessMob.WINDUP);
             context.waitTicks(12);
-            context.takeScreenshot("alpha26-watcher-windup");
+            context.takeScreenshot("alpha28-watcher-windup");
             world.getServer().runOnServer(server->((SleeplessMob)server.overworld().getEntity(shotEntity[0])).animationPhase(SleeplessMob.GRIP));
             context.waitFor(mc->((SleeplessMob)mc.level.getEntity(shotEntity[0])).animationPhase()==SleeplessMob.GRIP);
             context.waitTicks(5);
-            context.takeScreenshot("alpha26-watcher-grip");
-            world.getServer().runOnServer(server->HorrorManager.effect(server.getPlayerList().getPlayers().getFirst(),
-                com.darkkyoung.beddefense.network.HorrorPayload.GRIP,shotEntity[0],60));
+            context.takeScreenshot("alpha28-watcher-grip");
+            world.getServer().runOnServer(server->{
+                var player=server.getPlayerList().getPlayers().getFirst();
+                player.connection.teleport(player.getX(),player.getY()+SleeplessMob.LIFT_HEIGHT,player.getZ(),player.getYRot(),player.getXRot());
+                player.setNoGravity(true); // renderer fixture only; real grip tested separately
+                HorrorManager.effect(player,com.darkkyoung.beddefense.network.HorrorPayload.GRIP,shotEntity[0],60);
+            });
             context.waitFor(mc->com.darkkyoung.beddefense.client.HorrorCues.movementLocked());
             context.waitTicks(18);
             context.runOnClient(mc->{
                 if (!mc.gameRenderer.getAppliedPostEffects().contains(com.darkkyoung.beddefense.client.HorrorCues.MONO))
                     throw new AssertionError("Grip post effect not applied");
             });
-            context.takeScreenshot("alpha26-watcher-grip-closeup");
-            world.getServer().runOnServer(server->HorrorManager.effect(server.getPlayerList().getPlayers().getFirst(),
-                com.darkkyoung.beddefense.network.HorrorPayload.CLEAR,shotEntity[0],0));
+            context.takeScreenshot("alpha28-watcher-grip-closeup");
+            world.getServer().runOnServer(server->{
+                var player=server.getPlayerList().getPlayers().getFirst();
+                player.setNoGravity(false);
+                player.connection.teleport(player.getX(),player.getY()-SleeplessMob.LIFT_HEIGHT,player.getZ(),player.getYRot(),player.getXRot());
+                HorrorManager.effect(player,com.darkkyoung.beddefense.network.HorrorPayload.CLEAR,shotEntity[0],0);
+            });
             context.waitFor(mc->!com.darkkyoung.beddefense.client.HorrorCues.movementLocked());
             context.waitTicks(4);
             context.runOnClient(mc->{
@@ -221,14 +229,14 @@ public class ClientHudGameTest implements FabricClientGameTest {
             // Observe the new silhouette at actual nighttime, after the view is restored.
             world.getServer().runOnServer(server->{
                 var player=server.getPlayerList().getPlayers().getFirst();var mob=(SleeplessMob)server.overworld().getEntity(shotEntity[0]);
-                var flat=mob.position().subtract(player.position()).multiply(1,0,1).normalize().scale(5.5);
+                var flat=mob.position().subtract(player.position()).multiply(1,0,1).normalize().scale(7.5);
                 mob.setPos(player.getX()+flat.x,player.getY(),player.getZ()+flat.z);
                 mob.animationPhase(SleeplessMob.WATCH);
                 RaidManager.run(server,"time of minecraft:overworld set 18000");
-                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,mob.position().add(0,1.76,0));
+                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,mob.position().add(0,2.35,0));
             });
             context.waitTicks(15);
-            context.takeScreenshot("alpha26-watcher-night");
+            context.takeScreenshot("alpha28-watcher-night");
             world.getServer().runOnServer(server->RaidManager.run(server,"time of minecraft:overworld set 1000"));
             context.waitTicks(5);
             for (HorrorKind kind : new HorrorKind[]{HorrorKind.CRAWLER,HorrorKind.MIMIC,HorrorKind.INTRUDER}) {
