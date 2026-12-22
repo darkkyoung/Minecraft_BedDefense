@@ -99,7 +99,7 @@ public final class SleeplessMob extends Monster {
     }
     private boolean isGripping(ServerPlayer player) {
         return grip > 0 && isAlive() && !isRemoved() && owner.equals(player.getUUID()) && level() == player.level()
-            && player.isAlive() && !player.isSpectator() && !player.isCreative() && !player.isSleeping();
+            && player.isAlive() && !player.isSpectator() && !player.isSleeping();
     }
     public static boolean locksMovement(ServerPlayer player) {
         var mob = GRIPS.get(player.getUUID());

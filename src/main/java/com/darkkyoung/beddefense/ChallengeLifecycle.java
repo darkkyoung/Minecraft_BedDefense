@@ -110,6 +110,18 @@ public final class ChallengeLifecycle {
         return true;
     }
 
+    /** Stop without declaring defeat, deleting builds, or consuming inventory.
+     * The READY reset invalidates old encounters, bed tokens and raid queues. */
+    public static boolean stop(MinecraftServer server) {
+        ServerLevel world=server.overworld();
+        ChallengeData data=ChallengeData.get(world);
+        if(!data.running())return false;
+        data.finish(ChallengeData.LOST,world.getGameTime(),"수동 중단");
+        if(!resetFinishedRun(server))return false;
+        server.getPlayerList().broadcastSystemMessage(Component.literal("§e베드 디펜스 중단. /beddefense start 로 다시 시작할 수 있습니다."),false);
+        return true;
+    }
+
     public static void dragonKilled(MinecraftServer server){if(ChallengeData.get(server.overworld()).running())finish(server,true,"엔더 드래곤 처치");}
     public static void finish(MinecraftServer server,boolean won,String reason){
         ChallengeData data=ChallengeData.get(server.overworld());

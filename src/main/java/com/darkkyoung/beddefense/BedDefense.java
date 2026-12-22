@@ -82,7 +82,9 @@ public final class BedDefense implements ModInitializer {
                             return 1;
                         })
                         .then(Commands.literal("start")
-                                .executes(ctx -> setup(ctx.getSource().getServer(), ctx.getSource().getPlayerOrException())))
+                                .executes(ctx -> start(ctx.getSource(), false))
+                                .then(Commands.literal("confirm").executes(ctx -> start(ctx.getSource(), true))))
+                        .then(Commands.literal("stop").executes(ctx -> stop(ctx.getSource())))
                         .then(Commands.literal("setup")
                                 .executes(ctx -> setup(ctx.getSource().getServer(),ctx.getSource().getPlayerOrException()))
                                 .then(Commands.literal("difficulty")
@@ -131,13 +133,26 @@ public final class BedDefense implements ModInitializer {
                                 .then(Commands.literal("state").executes(ctx->{
                                     ChallengeMenu.status(ctx.getSource().getPlayerOrException(),ctx.getSource().getServer());
                                     var server=ctx.getSource().getServer();var p=ctx.getSource().getPlayerOrException();
-                                    ctx.getSource().sendSuccess(()->Component.literal("bed="+BedVitalData.get(server.overworld()).state(p.getUUID())+" hp="+BedVitalData.get(server.overworld()).hp(p.getUUID())+" player="+ChallengeData.get(server.overworld()).playerState(p.getUUID())+" remaining="+RaidStateData.get(server.overworld()).remaining()),false);return 1;
+                                    ctx.getSource().sendSuccess(()->Component.literal("bed="+BedVitalData.get(server.overworld()).state(p.getUUID())+" hp="+BedVitalData.get(server.overworld()).hp(p.getUUID())+" player="+ChallengeData.get(server.overworld()).playerState(p.getUUID())+" remaining="+RaidStateData.get(server.overworld()).remaining()
+                                        +" horror="+ChallengeData.get(server.overworld()).sleeplessHorror()
+                                        +" sleepless="+RaidStateData.get(server.overworld()).horror().streak(p.getUUID())
+                                        +" decidedDay="+RaidStateData.get(server.overworld()).horror().decidedDay),false);return 1;
                                 }))
                                 .then(Commands.literal("day").then(Commands.argument("day",IntegerArgument.integer(1,101)).executes(ctx->{
                                     var server=ctx.getSource().getServer();if(!ChallengeData.get(server.overworld()).running())return 0;
                                     ChallengeData.get(server.overworld()).debugDay(IntegerArgument.getInteger(ctx,"day"),ChallengeMenu.overworldClock(server));return 1;
                                 })))
-                                .then(Commands.literal("raid").executes(ctx->{var server=ctx.getSource().getServer();RaidManager.run(server,"time of minecraft:overworld set 12542");return bool(RaidManager.launch(server,(int)ChallengeData.get(server.overworld()).day(ChallengeMenu.overworldClock(server))));}))
+                                .then(Commands.literal("raid").executes(ctx->{var server=ctx.getSource().getServer();var challenge=ChallengeData.get(server.overworld());
+                                    if(!challenge.running())return 0;
+                                    long clock=ChallengeMenu.overworldClock(server);
+                                    int cutoff=HorrorManager.raidStart(challenge.sleeplessHorror());
+                                    server.clockManager().setTotalTicks(server.overworld().dimensionType().defaultClock().orElseThrow(),Math.floorDiv(clock,24000)*24000+cutoff);
+                                    int day=(int)challenge.day(ChallengeMenu.overworldClock(server));
+                                    var state=RaidStateData.get(server.overworld());
+                                    if(day<=state.lastRaidDay())return 0;
+                                    RaidManager.tick(server); // settle prior night and use the normal scheduler first
+                                    if(day==state.lastRaidDay())return 1;
+                                    return bool(RaidManager.launch(server,day));}))
                                 .then(Commands.literal("hp").then(Commands.argument("hp",IntegerArgument.integer(0,100)).executes(ctx->{
                                     var server=ctx.getSource().getServer();var p=ctx.getSource().getPlayerOrException();int hp=IntegerArgument.getInteger(ctx,"hp");
                                     if(hp==0)SpawnBedPrototype.damage(server,p.getUUID(),100,"debug");else BedVitalData.get(server.overworld()).debugHealth(p.getUUID(),hp);return 1;
@@ -199,6 +214,28 @@ public final class BedDefense implements ModInitializer {
             }
         });
         LOGGER.info("Bed Defense R1: persistent challenge, unique beds and daily raids initialized.");
+    }
+    private static boolean canStop(net.minecraft.commands.CommandSourceStack source){
+        var p=source.getPlayer();
+        return Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS).test(source)
+            || (p!=null&&source.getServer().isSingleplayerOwner(p.nameAndId()));
+    }
+    private static int stop(net.minecraft.commands.CommandSourceStack source){
+        if(!canStop(source)){source.sendFailure(Component.literal("월드 호스트 또는 관리자만 중단할 수 있습니다."));return 0;}
+        return bool(ChallengeLifecycle.stop(source.getServer())||ChallengeSetupWizard.abort(source.getServer()));
+    }
+    private static int start(net.minecraft.commands.CommandSourceStack source,boolean confirm) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var server=source.getServer();var player=source.getPlayerOrException();
+        if(ChallengeData.get(server.overworld()).running()){
+            if(!canStop(source)){source.sendFailure(Component.literal("현재 게임 중입니다. 재시작은 월드 호스트 또는 관리자만 가능합니다."));return 0;}
+            if(!confirm){
+                player.sendSystemMessage(Component.literal("§e진행 중인 도전을 초기화하고 다시 시작할까요? 건축물과 일반 아이템은 유지됩니다."));
+                player.sendSystemMessage(ChallengeMenu.button(" [재시작 확인] ",net.minecraft.ChatFormatting.RED,"/beddefense start confirm","현재 도전 종료 후 새 게임 설정 열기"));
+                return 1;
+            }
+            if(!ChallengeLifecycle.stop(server))return 0;
+        }
+        return setup(server,player);
     }
     private static int setup(net.minecraft.server.MinecraftServer server,ServerPlayer player) {
         return bool(ChallengeSetupWizard.begin(server,player));

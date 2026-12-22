@@ -134,3 +134,6 @@ The committed start retains its existing challenge-start announcement and sends 
 
 ## Alpha.26 override — Watcher focus
 Newly decided horror nights select WATCHER only; saved visitor IDs and existing encounter slots are unchanged, other three registries and assets stay registered. Watcher SCALE 1.5 (3.54 blocks), saved former default SCALE 2.0 normalized. Original contiguous faceted mesh with wrapped facial atlas, articulated lower jaw, asymmetric tapered limbs and independent finger joints. Client animation phases continue to follow authoritative server phases. Camera frames actual eye height. No changes to HP, damage, sleep threshold, late random roll or bed behavior. Obstacle AI and sound are separate future work.
+
+## Alpha.27 — Creative testing and stop/restart
+Creative participants count as eligible for nightly insomnia and horror pursuit/grip; vanilla creative damage immunity stays intact. Count eligible participants in all dimensions, spawn in Overworld only, and defer decisions when nobody is eligible. Protect every ordinary raid launch with the same nightly decision. Host/operator `/beddefense stop` returns to READY after cleaning run-owned data while retaining ordinary items/builds; `/beddefense start` opens setup and an active run requires explicit confirmation before reset. Saved earlier profiles remain unchanged.

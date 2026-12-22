@@ -438,11 +438,11 @@ public class PlayableChallengeGameTest {
         world.getDataStorage().set(RaidStateData.TYPE, state);
         var challenge = new ChallengeData();
         world.getDataStorage().set(ChallengeData.TYPE, challenge);
-        challenge.start(world.getGameTime(), ChallengeMenu.overworldClock(server), ChallengeData.PROFILE_NORMAL_264);
-        RaidManager.run(server, "time of minecraft:overworld set " + HorrorManager.raidStart(true));
-        challenge.debugDay(3, ChallengeMenu.overworldClock(server));
+        var clock=world.dimensionType().defaultClock().orElseThrow();
+        server.clockManager().setTotalTicks(clock,0);
+        challenge.start(world.getGameTime(), ChallengeMenu.overworldClock(server), ChallengeData.PROFILE_NORMAL_264,1);
         ServerPlayer target = survivalPlayer(world);
-        target.setGameMode(GameType.SURVIVAL);
+        target.setGameMode(GameType.CREATIVE);
         challenge.join(target.getUUID());
         BlockPos pos = h.absolutePos(new BlockPos(2,2,2));
         for (int x=-3;x<=3;x++) for (int z=-3;z<=3;z++) {
@@ -452,9 +452,23 @@ public class PlayableChallengeGameTest {
         target.teleportTo(world,pos.getX()+.5,pos.getY(),pos.getZ()+.5,Set.of(),0,0,false);
         acknowledgeLoaded(target);
         target.setOnGround(true); // Embedded fixture does not send grounded movement packets.
-        for (int day = 1; day <= 2; day++) state.horror().evaluate(target.getUUID(), day);
-        h.assertTrue(HorrorManager.decide(server,challenge,state,3) && state.horror().targets(target.getUUID(),3),
-                "third sleepless night chooses actual horror instead of a regular raid");
+        // Regression: a creative-mode tester is a participating player, too.
+        // Drive real nightly scheduler decisions in order, without injecting sleep stacks.
+        for(int day=1;day<=3;day++){
+            server.clockManager().setTotalTicks(clock,(day-1)*24000L+HorrorNight.DECISION_TICK);
+            ChallengeLifecycle.tick(server);
+            RaidManager.tick(server);
+            h.assertTrue(state.horror().streak(target.getUUID())==day,"creative sleepless night "+day+" counted once");
+            if(day<3){
+                h.assertTrue(state.lastRaidDay()==day&&state.active()&&state.horror().wave==0,"night "+day+" regular raid");
+                server.clockManager().setTotalTicks(clock,(day-1)*24000L+RaidManager.SUNRISE_TICK);
+                RaidManager.tick(server);
+            }
+        }
+        h.assertTrue(state.horror().targets(target.getUUID(),3)&&state.horror().visitor()==HorrorKind.WATCHER,
+                "third consecutive creative sleepless night chooses Watcher instead of a regular raid");
+        h.assertTrue(HorrorManager.eligible(target,challenge),"creative target can receive actual attack choreography");
+        target.setGameMode(GameType.SURVIVAL);
         h.assertTrue(!RaidManager.launch(server,3) && state.remaining()==0 && !state.active(),
                 "the same night cannot also spawn a regular raid");
         var stalker = HorrorRegistry.TALL_ONE.create(world,EntitySpawnReason.EVENT);
@@ -511,7 +525,7 @@ public class PlayableChallengeGameTest {
                 attacker[0].discard();
             });
         }
-        h.runAfterDelay(179,()->RaidManager.run(server,"time of minecraft:overworld set 23000"));
+        h.runAfterDelay(179,()->server.clockManager().setTotalTicks(clock,2*24000L+RaidManager.SUNRISE_TICK));
         h.runAfterDelay(185,()->{
             boolean dawn = stalker.isRemoved() && state.horror().wave==0 && state.remaining()==0;
             String diagnostics = " (ticks="+stalker.tickCount+", ground="+target.onGround()+", distance="+stalker.distanceTo(target)
@@ -537,6 +551,18 @@ public class PlayableChallengeGameTest {
             h.assertTrue(HorrorManager.decide(server,late,lateRaid,5)&&lateRaid.horror().targets(sleeper.getUUID(),5),
                 "zero-streak rested player still receives a random horror night");
             h.assertTrue(!RaidManager.launch(server,5),"random horror replaces ordinary raid");
+            // Stop releases the entire run without killing the player, erasing builds or inventory.
+            sleeper.getInventory().add(new ItemStack(net.minecraft.world.item.Items.DIAMOND,3));
+            var marker=pos.below();
+            world.setBlock(marker,Blocks.STONE.defaultBlockState(),3);
+            h.assertTrue(ChallengeLifecycle.stop(server),"operator stop resets active challenge");
+            h.assertTrue(!late.isStarted()&&!late.running()&&lateRaid.lastRaidDay()==0&&!lateRaid.horror().hasPrey()
+                &&lateRaid.horror().streak(sleeper.getUUID())==0,"stop clears challenge, raids and insomnia");
+            h.assertTrue(sleeper.gameMode.getGameModeForPlayer()==GameType.SURVIVAL
+                &&sleeper.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND)==3
+                &&world.getBlockState(marker).is(Blocks.STONE),"stop preserves survival, items and placed block");
+            h.assertTrue(ChallengeSetupWizard.begin(server,sleeper),"same setup/start opens after stop");
+            h.assertTrue(ChallengeSetupWizard.cancel(server,sleeper),"can cancel a fresh setup");
             server.getPlayerList().remove(sleeper);
             world.getDataStorage().set(ChallengeData.TYPE,new ChallengeData());
             world.getDataStorage().set(RaidStateData.TYPE,new RaidStateData());

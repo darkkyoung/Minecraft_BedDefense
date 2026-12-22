@@ -30,7 +30,7 @@ public final class HorrorManager {
     public static int raidStart(boolean horror) { return horror ? HorrorNight.DECISION_TICK : (int)RaidManager.BEDTIME_TICK; }
 
     static boolean eligible(ServerPlayer player, ChallengeData challenge) {
-        return player.isAlive() && !player.isSpectator() && !player.isCreative()
+        return player.isAlive() && !player.isSpectator()
             && challenge.participating(player.getUUID());
     }
 
@@ -57,6 +57,7 @@ public final class HorrorManager {
     }
     static boolean decide(MinecraftServer server, ChallengeData challenge, RaidStateData state, int day) {
         if(state.horror().decidedDay>=day)return state.horror().wave==day;
+        if (server.getPlayerList().getPlayers().stream().noneMatch(p -> eligible(p, challenge))) return true;
         List<UUID> prey = new ArrayList<>();
         boolean randomNight=rollLate(state,day);
         long time = Math.floorMod(ChallengeMenu.overworldClock(server), 24000);
@@ -70,7 +71,7 @@ public final class HorrorManager {
             }
         }
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (!eligible(player, challenge) || !player.level().dimension().equals(Level.OVERWORLD)) continue;
+            if (!eligible(player, challenge)) continue;
             int streak = state.horror().evaluate(player.getUUID(), day);
             if (randomNight || streak >= THRESHOLD) prey.add(player.getUUID());
             else if (streak > 0) player.sendSystemMessage(Component.translatable("beddefense.horror.streak", streak, THRESHOLD), true);
