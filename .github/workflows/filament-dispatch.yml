@@ -1,0 +1,23 @@
+name: Request FILAMENT Test Hub refresh (26.4)
+on:
+  push:
+    branches: ['mc/26.4']
+    paths-ignore: ['.github/workflows/filament-dispatch.yml']
+  workflow_dispatch:
+permissions: {}
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Request verified integration build
+        env:
+          GH_TOKEN: ${{ secrets.FILAMENT_DISPATCH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo "::warning::FILAMENT_DISPATCH_TOKEN is not configured. The central 30-minute scheduled fallback still works."
+            exit 0
+          fi
+          gh workflow run filament-auto.yml --repo darkkyoung/Minecraft_Say_it --ref main
+          echo "FILAMENT build requested; original repository release pipeline is independent."
