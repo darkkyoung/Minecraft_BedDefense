@@ -1,5 +1,7 @@
 # Bed Defense
 
+
+**[IntelliJ IDEA 개발 환경 · Git Pull 후 바로 실행](INTELLIJ_DEV.md)**
 Minecraft Java **26.4 / Fabric / Java 25** — 개발판 `0.2.0-alpha.26+26.4`. [26.3 소스와 안내](https://github.com/darkkyoung/Minecraft_BedDefense/tree/main).
 
 100일 안에 스폰 침대를 지키고 엔더 드래곤을 처치하는 생존 챌린지입니다.

@@ -1,5 +1,8 @@
 # Changelog
 
+## Development tooling (26.4)
+- Pinned Gradle Wrapper and shared IntelliJ runClient configuration. No gameplay or launcher changes. See [IntelliJ setup](INTELLIJ_DEV.md).
+
 ## 0.2.0-alpha.28+26.4 — Watcher aberrant anatomy and hunt
 - Return to the giant, pale-faced, spindly Watcher silhouette: 4.77-block standing collider, connected curved skull, huge hinged mouth, 26 uneven 3D teeth, elongated independently rigged arms/legs/fingers. Migrate prior default scales.
 - Stepped asymmetric spider-like scuttle, sudden actual leaps, bounded temporary hovering, clear-corridor snaps and variable server-side selection. Walls, loaded chunks, collision and fluids remain checked; no new block destruction.
